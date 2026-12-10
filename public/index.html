@@ -1178,17 +1178,8 @@
       }
     });
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyCcMqzk7ozHgy3OrLFMxRHHfWv0u_-SMyI",
-      authDomain: "gen-lang-client-0069959521.firebaseapp.com",
-      projectId: "gen-lang-client-0069959521",
-      storageBucket: "gen-lang-client-0069959521.firebasestorage.app"
-    };
-    const DATABASE_ID = "ai-studio-android-finanzas-a503047c-097a-4e0e-8367-589ad2a6d643";
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app, DATABASE_ID);
+    let auth = null;
+    let db = null;
     const googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: "select_account" });
 
@@ -1995,6 +1986,10 @@
 
     // Google Sign-In Flow
     async function startGoogleSignIn() {
+      if (!auth) {
+        showAuthError("Falta configurar la variable de entorno FIREBASE_API_KEY en Vercel para habilitar el acceso con Google.");
+        return;
+      }
       const btn = document.getElementById("googleSignInBtn");
       const lbl = document.getElementById("googleSignInBtnLabel");
       hideAuthError();
@@ -2022,44 +2017,71 @@
 
     document.getElementById("googleSignInBtn").onclick = startGoogleSignIn;
 
-    getRedirectResult(auth).catch((err) => {
-      if (err && err.code === "auth/unauthorized-domain") {
-        showAuthError(
-          `El dominio "${window.location.hostname}" aún no está autorizado en Firebase Authentication. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
-        );
-      } else if (err) {
-        showAuthError(err.message || "Error completando acceso con Google.");
-      }
-    });
-
-    onAuthStateChanged(auth, async (user) => {
-      document.getElementById("authLoadingView").style.display = "none";
-      if (!user) {
-        state.user = null;
-        state.households = [];
-        state.categories = [];
-        state.entries = [];
-        state.templates = [];
-        clearAllListeners();
-        document.getElementById("appRoot").style.display = "none";
-        document.getElementById("mobileBottomNav").style.display = "none";
-        document.getElementById("authGateView").style.display = "flex";
-        return;
-      }
-
-      state.user = user;
-      state.selectedHouseholdId = user.uid;
-      document.getElementById("authGateView").style.display = "none";
-      document.getElementById("appRoot").style.display = "block";
-      document.getElementById("mobileBottomNav").style.display = "";
-
+    async function bootstrapFirebase() {
       try {
-        await ensurePersonalHouseholdAndDefaults(user);
-        subscribeUserHouseholds(user);
+        const res = await fetch("/api/firebase-config", { cache: "no-store" });
+        if (!res.ok) throw new Error("No se pudo obtener /api/firebase-config.");
+        const cfg = await res.json();
+        if (!cfg || !cfg.apiKey) {
+          throw new Error("Falta FIREBASE_API_KEY en las variables de entorno de Vercel (Settings → Environment Variables).");
+        }
+
+        const app = initializeApp({
+          apiKey: cfg.apiKey,
+          authDomain: cfg.authDomain,
+          projectId: cfg.projectId,
+          storageBucket: cfg.storageBucket,
+        });
+        auth = getAuth(app);
+        db = getFirestore(app, cfg.databaseId);
+
+        getRedirectResult(auth).catch((err) => {
+          if (err && err.code === "auth/unauthorized-domain") {
+            showAuthError(
+              `El dominio "${window.location.hostname}" aún no está autorizado en Firebase Authentication. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
+            );
+          } else if (err) {
+            showAuthError(err.message || "Error completando acceso con Google.");
+          }
+        });
+
+        onAuthStateChanged(auth, async (user) => {
+          document.getElementById("authLoadingView").style.display = "none";
+          if (!user) {
+            state.user = null;
+            state.households = [];
+            state.categories = [];
+            state.entries = [];
+            state.templates = [];
+            clearAllListeners();
+            document.getElementById("appRoot").style.display = "none";
+            document.getElementById("mobileBottomNav").style.display = "none";
+            document.getElementById("authGateView").style.display = "flex";
+            return;
+          }
+
+          state.user = user;
+          state.selectedHouseholdId = user.uid;
+          document.getElementById("authGateView").style.display = "none";
+          document.getElementById("appRoot").style.display = "block";
+          document.getElementById("mobileBottomNav").style.display = "";
+
+          try {
+            await ensurePersonalHouseholdAndDefaults(user);
+            subscribeUserHouseholds(user);
+          } catch (err) {
+            alert("No se pudo cargar tu cuenta financiera: " + (err.message || err));
+          }
+        });
       } catch (err) {
-        alert("No se pudo cargar tu cuenta financiera: " + (err.message || err));
+        document.getElementById("authLoadingView").style.display = "none";
+        document.getElementById("authGateView").style.display = "flex";
+        document.getElementById("googleSignInBtn").disabled = true;
+        showAuthError((err && err.message) || "Falta configurar FIREBASE_API_KEY en Vercel.");
       }
-    });
+    }
+
+    bootstrapFirebase();
 
     // Event Wiring
     document.getElementById("monthSelect").onchange = (e) => {
