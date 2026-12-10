@@ -58,19 +58,29 @@ class FinanceViewModel(
   private val normalizedEmail = currentUserEmail.trim().lowercase()
   private val _controls = MutableStateFlow(FinanceDashboardUiState(selectedHouseholdId = currentUserId))
   val controls: StateFlow<FinanceDashboardUiState> = _controls.asStateFlow()
+  private val _bootstrapError = MutableStateFlow<String?>(null)
 
   val householdsState: StateFlow<UiState<List<Household>>> =
-    repository.observeAccessibleHouseholds(normalizedEmail)
-      .map<List<Household>, UiState<List<Household>>> { UiState.Success(it) }
-      .catch { error ->
-        val firestoreError = generateSequence(error) { it.cause }
-          .filterIsInstance<FirebaseFirestoreException>()
-          .firstOrNull()
-        if (firestoreError == null && error is CancellationException) throw error
-        val rootError = firestoreError ?: error
-        Log.w(TAG, "Error observing households", rootError)
-        emit(UiState.Error(rootError.localizedMessage ?: "Error al cargar espacios financieros."))
+    combine(
+      repository.observeAccessibleHouseholds(normalizedEmail)
+        .map<List<Household>, UiState<List<Household>>> { UiState.Success(it) }
+        .catch { error ->
+          val firestoreError = generateSequence(error) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()
+          if (firestoreError == null && error is CancellationException) throw error
+          val rootError = firestoreError ?: error
+          Log.w(TAG, "Error observing households", rootError)
+          emit(UiState.Error(rootError.localizedMessage ?: "Error al cargar espacios financieros."))
+        },
+      _bootstrapError,
+    ) { hhState, bootErr ->
+      if (hhState is UiState.Success && hhState.data.isEmpty() && bootErr != null) {
+        UiState.Error(bootErr)
+      } else {
+        hhState
       }
+    }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
 
   val activeHousehold: StateFlow<Household?> =
@@ -96,18 +106,24 @@ class FinanceViewModel(
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
 
   val entriesState: StateFlow<UiState<List<FinanceEntry>>> =
-    activeHousehold
-      .flatMapLatest { hh ->
-        if (hh == null) flowOf(UiState.Loading)
-        else repository.observeEntries(hh.id, normalizedEmail)
-          .map<List<FinanceEntry>, UiState<List<FinanceEntry>>> { UiState.Success(it) }
-          .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-              .filterIsInstance<FirebaseFirestoreException>()
-              .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            emit(UiState.Error((firestoreError ?: error).localizedMessage ?: "Error cargando movimientos."))
-          }
+    combine(activeHousehold, householdsState, _bootstrapError) { hh, hhUi, bootErr ->
+      Triple(hh, hhUi, bootErr)
+    }
+      .flatMapLatest { (hh, hhUi, bootErr) ->
+        when {
+          hh != null -> repository.observeEntries(hh.id, normalizedEmail)
+            .map<List<FinanceEntry>, UiState<List<FinanceEntry>>> { UiState.Success(it) }
+            .catch { error ->
+              val firestoreError = generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+              if (firestoreError == null && error is CancellationException) throw error
+              emit(UiState.Error((firestoreError ?: error).localizedMessage ?: "Error cargando movimientos."))
+            }
+          hhUi is UiState.Error -> flowOf(UiState.Error(hhUi.message))
+          bootErr != null -> flowOf(UiState.Error(bootErr))
+          else -> flowOf(UiState.Loading)
+        }
       }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
 
@@ -242,7 +258,11 @@ class FinanceViewModel(
       repository.ensurePersonalHouseholdAndDefaults(
         year = ctrl.selectedYear,
         month = ctrl.selectedMonth,
-      )
+      ).onFailure { err ->
+        val msg = err.localizedMessage ?: "No se pudo inicializar tu espacio financiero."
+        _bootstrapError.value = msg
+        _controls.update { it.copy(snackbarMessage = msg) }
+      }
     }
   }
 

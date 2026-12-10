@@ -241,3 +241,128 @@ test("Validation rejects invalid payDaysCount (3), invalid payDay (35), invalid 
     hhRef.collection("entries").doc("ghost_id").set(validEntryPayload(ALICE_UID, [ALICE_EMAIL], { id: "ghost_id" }))
   );
 });
+
+test("First-time Google onboarding: get() non-existent personal household succeeds, outsider get() fails, batch seeding & per-user isolation work", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: ALICE_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: BOB_EMAIL,
+    email_verified: true,
+  }).firestore();
+
+  // Brand-new user checks if their own personal household exists BEFORE it has been created
+  const aliceHhRef = aliceDb.collection("households").doc(ALICE_UID);
+  const initialSnap = await assertSucceeds(aliceHhRef.get());
+  if (initialSnap.exists) {
+    throw new Error("Expected initial personal household snapshot not to exist yet");
+  }
+
+  // Another user must NOT be able to probe Alice's non-existent household
+  await assertFails(bobDb.collection("households").doc(ALICE_UID).get());
+
+  // Step 1: Create Alice's personal household
+  await assertSucceeds(aliceHhRef.set(validHouseholdPayload([ALICE_EMAIL])));
+
+  // Step 2: Seed default categories + recurring templates + initial entries in a single batch (matching app & web)
+  const now = new Date(Date.now() - 1000);
+  const batch = aliceDb.batch();
+  const catSeeds = [
+    ["cat_credito", "Crédito", "#9B72CF", "GASTO"],
+    ["cat_mercado", "Mercado", "#F4C430", "GASTO"],
+    ["cat_casa", "Casa", "#F28C28", "GASTO"],
+    ["cat_ahorro", "Ahorro", "#3B82F6", "GASTO"],
+    ["cat_abonos", "Abonos a Capital", "#8B5A2B", "GASTO"],
+    ["cat_ajuste", "Ajuste de gastos pequeños", "#E54868", "GASTO"],
+    ["cat_inv", "Inversiones", "#20B2AA", "GASTO"],
+    ["cat_ingresos", "Ingresos", "#2EA874", "INGRESO"],
+  ];
+  for (const [id, name, colorHex, type] of catSeeds) {
+    batch.set(aliceHhRef.collection("categories").doc(id), {
+      householdId: ALICE_UID,
+      memberEmails: [ALICE_EMAIL],
+      name,
+      colorHex,
+      type,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  const tplRef = aliceHhRef.collection("templates").doc("tpl_arriendo");
+  batch.set(tplRef, {
+    householdId: ALICE_UID,
+    memberEmails: [ALICE_EMAIL],
+    concept: "Arriendo / Vivienda",
+    amountCop: 1450000,
+    type: "GASTO",
+    categoryId: "cat_casa",
+    categoryName: "Casa",
+    categoryColorHex: "#F28C28",
+    payDay: 1,
+    notes: "",
+    active: true,
+    createdAt: now,
+    updatedAt: now,
+  });
+  batch.set(aliceHhRef.collection("entries").doc("entry_arriendo"), {
+    householdId: ALICE_UID,
+    memberEmails: [ALICE_EMAIL],
+    createdByUid: ALICE_UID,
+    concept: "Arriendo / Vivienda",
+    amountCop: 1450000,
+    type: "GASTO",
+    categoryId: "cat_casa",
+    categoryName: "Casa",
+    categoryColorHex: "#F28C28",
+    payDay: 1,
+    year: 2026,
+    month: 12,
+    completed: false,
+    recurring: true,
+    notes: "",
+    templateId: "tpl_arriendo",
+    createdAt: now,
+    updatedAt: now,
+  });
+  await assertSucceeds(batch.commit());
+
+  // Verify Alice can query all her personal collections and missing template get() check works
+  await assertSucceeds(aliceDb.collection("households").where("memberEmails", "array-contains", ALICE_EMAIL).get());
+  await assertSucceeds(aliceHhRef.collection("categories").where("memberEmails", "array-contains", ALICE_EMAIL).get());
+  await assertSucceeds(aliceHhRef.collection("entries").where("memberEmails", "array-contains", ALICE_EMAIL).get());
+  await assertSucceeds(aliceHhRef.collection("templates").where("memberEmails", "array-contains", ALICE_EMAIL).get());
+  await assertSucceeds(aliceHhRef.collection("templates").doc("missing_tpl").get());
+
+  // Bob creates his own completely separate personal household
+  const bobHhRef = bobDb.collection("households").doc(BOB_UID);
+  await assertSucceeds(bobHhRef.get());
+  await assertSucceeds(
+    bobHhRef.set(
+      validHouseholdPayload([BOB_EMAIL], {
+        ownerId: BOB_UID,
+        ownerEmail: BOB_EMAIL,
+        memberUids: [BOB_UID],
+      })
+    )
+  );
+
+  // Neither Alice nor Bob sees the other's personal data
+  const bobVisibleHouseholds = await assertSucceeds(
+    bobDb.collection("households").where("memberEmails", "array-contains", BOB_EMAIL).get()
+  );
+  if (bobVisibleHouseholds.size !== 1 || bobVisibleHouseholds.docs[0].id !== BOB_UID) {
+    throw new Error("Expected Bob to see only his own personal household");
+  }
+  await assertFails(bobDb.collection("households").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("households").doc(ALICE_UID).collection("entries").get());
+  await assertFails(bobDb.collection("households").doc(ALICE_UID).collection("entries").where("memberEmails", "array-contains", ALICE_EMAIL).get());
+  const bobEntriesOnAlice = await assertSucceeds(
+    bobDb.collection("households").doc(ALICE_UID).collection("entries").where("memberEmails", "array-contains", BOB_EMAIL).get()
+  );
+  if (bobEntriesOnAlice.size !== 0) {
+    throw new Error("Expected Bob to see 0 of Alice's entries before sharing");
+  }
+  await assertFails(aliceDb.collection("households").doc(BOB_UID).get());
+});
+

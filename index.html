@@ -1416,6 +1416,10 @@
       clearSubListeners();
       if (!householdId || !state.email) return;
 
+      const onSnapErr = (label) => (err) => {
+        console.error(`Error leyendo ${label}:`, err);
+      };
+
       state.unsubCategories = onSnapshot(
         query(collection(db, "households", householdId, "categories"), where("memberEmails", "array-contains", state.email)),
         (snap) => {
@@ -1423,7 +1427,8 @@
             .map((d) => ({ id: d.id, ...d.data() }))
             .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
           render();
-        }
+        },
+        onSnapErr("categorías")
       );
 
       state.unsubEntries = onSnapshot(
@@ -1431,7 +1436,8 @@
         (snap) => {
           state.entries = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           render();
-        }
+        },
+        onSnapErr("movimientos")
       );
 
       state.unsubTemplates = onSnapshot(
@@ -1439,7 +1445,8 @@
         (snap) => {
           state.templates = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           render();
-        }
+        },
+        onSnapErr("plantillas")
       );
     }
 
@@ -1463,6 +1470,10 @@
             subscribeHouseholdChildren(currentActive.id);
           }
           render();
+        },
+        (err) => {
+          console.error("Error leyendo espacios financieros:", err);
+          showAuthError("Error sincronizando tus datos: " + (err && err.message ? err.message : err));
         }
       );
     }
@@ -2062,15 +2073,20 @@
 
           state.user = user;
           state.selectedHouseholdId = user.uid;
-          document.getElementById("authGateView").style.display = "none";
-          document.getElementById("appRoot").style.display = "block";
-          document.getElementById("mobileBottomNav").style.display = "";
 
           try {
             await ensurePersonalHouseholdAndDefaults(user);
+            hideAuthError();
+            document.getElementById("authGateView").style.display = "none";
+            document.getElementById("appRoot").style.display = "block";
+            document.getElementById("mobileBottomNav").style.display = "";
             subscribeUserHouseholds(user);
           } catch (err) {
-            alert("No se pudo cargar tu cuenta financiera: " + (err.message || err));
+            console.error("Error inicializando espacio personal:", err);
+            document.getElementById("appRoot").style.display = "none";
+            document.getElementById("mobileBottomNav").style.display = "none";
+            document.getElementById("authGateView").style.display = "flex";
+            showAuthError("No se pudo cargar tu cuenta financiera: " + ((err && err.message) || err));
           }
         });
       } catch (err) {

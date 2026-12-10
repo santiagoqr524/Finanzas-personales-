@@ -184,10 +184,13 @@ service cloud.firestore {
     match /households/{householdId} {
       allow get: if hasVerifiedEmail() &&
                     isValidId(householdId) &&
-                    (request.auth.uid in existing().memberUids || userEmail() in existing().memberEmails);
+                    (
+                      householdId == request.auth.uid ||
+                      (resource != null && (request.auth.uid in existing().memberUids || userEmail() in existing().memberEmails))
+                    );
 
       allow list: if hasVerifiedEmail() &&
-                     (request.auth.uid in resource.data.memberUids || userEmail() in resource.data.memberEmails);
+                     userEmail() in resource.data.memberEmails;
 
       allow create: if hasVerifiedEmail() &&
                        isValidId(householdId) &&
@@ -225,7 +228,12 @@ service cloud.firestore {
                        existing().ownerId == request.auth.uid;
 
       match /categories/{categoryId} {
-        allow get, list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
+        allow get: if hasVerifiedEmail() &&
+                      isValidId(householdId) &&
+                      isValidId(categoryId) &&
+                      ((resource == null && isHouseholdEmailMember(householdId)) ||
+                       (resource != null && userEmail() in resource.data.memberEmails));
+        allow list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
 
         allow create: if hasVerifiedEmail() &&
                          isValidId(householdId) &&
@@ -259,7 +267,12 @@ service cloud.firestore {
       }
 
       match /entries/{entryId} {
-        allow get, list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
+        allow get: if hasVerifiedEmail() &&
+                      isValidId(householdId) &&
+                      isValidId(entryId) &&
+                      ((resource == null && isHouseholdEmailMember(householdId)) ||
+                       (resource != null && userEmail() in resource.data.memberEmails));
+        allow list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
 
         allow create: if hasVerifiedEmail() &&
                          isValidId(householdId) &&
@@ -301,7 +314,12 @@ service cloud.firestore {
       }
 
       match /templates/{templateId} {
-        allow get, list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
+        allow get: if hasVerifiedEmail() &&
+                      isValidId(householdId) &&
+                      isValidId(templateId) &&
+                      ((resource == null && isHouseholdEmailMember(householdId)) ||
+                       (resource != null && userEmail() in resource.data.memberEmails));
+        allow list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
 
         allow create: if hasVerifiedEmail() &&
                          isValidId(householdId) &&
