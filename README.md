@@ -1,16 +1,16 @@
 # Finanzas Familiares
 
-Este repositorio incluye tanto la **app nativa de Android** (`app/`) como la **versión web autocontenida** (`index.html`) lista para desplegar en **GitHub + Vercel**.
+Este repositorio incluye tanto la **app nativa de Android** (`app/`) como la **versión web autocontenida** (`public/index.html` y `index.html`) lista para desplegar en **GitHub + Vercel**.
 
 ## Desplegar versión web en Vercel desde GitHub
 
-> Nota: Vercel despliega aplicaciones web estáticas (`index.html`), no archivos binarios APK de Android.
+> Nota: Vercel despliega la versión web estática (`public/index.html`), no archivos binarios APK de Android.
 
-1. Sube este proyecto a un repositorio en tu cuenta de **GitHub** (puedes usar la opción **Push to GitHub** en el menú de AI Studio o `git push`).
+1. Sube los últimos cambios a tu repositorio en **GitHub** (puedes usar **Push to GitHub** en AI Studio o `git push`).
 2. Entra a [vercel.com](https://vercel.com) e inicia sesión con tu cuenta de GitHub.
 3. Haz clic en **Add New → Project** y selecciona tu repositorio.
-4. En **Framework Preset**, selecciona **Other** (sitio estático), deja **Build Command** vacío y **Output Directory** vacío (o `.`).
-5. Haz clic en **Deploy**. Vercel publicará `index.html` usando `vercel.json`.
+4. En **Framework Preset**, selecciona **Other**, deja **Build Command** vacío y **Output Directory** en `public` (ya viene preconfigurado en `vercel.json`).
+5. Haz clic en **Deploy**. Vercel publicará `public/index.html` y `public/assets/nido-logo.png`.
 
 ## App nativa Android
 
