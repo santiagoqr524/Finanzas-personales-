@@ -1,0 +1,6 @@
+{
+  "name": "Finanzas Familiares",
+  "description": "Control financiero familiar con listas de chequeo por fecha de pago, categorías personalizadas, cuotas en COP y resumen anual.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

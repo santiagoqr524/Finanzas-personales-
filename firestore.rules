@@ -1,0 +1,194 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(category) {
+      return category in [
+        'CREDITO',
+        'MERCADO',
+        'CASA',
+        'AHORRO',
+        'ABONOS_CAPITAL',
+        'AJUSTE_GASTOS',
+        'INVERSIONES',
+        'INGRESOS'
+      ];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.initialized is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidEntry(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.concept is string &&
+             data.concept.size() >= 1 &&
+             data.concept.size() <= 80 &&
+             data.amountCop is int &&
+             data.amountCop > 0 &&
+             data.amountCop <= 100000000000 &&
+             data.type in ['INGRESO', 'GASTO'] &&
+             isValidCategory(data.category) &&
+             data.payDay in [1, 15, 30] &&
+             data.year is int &&
+             data.year >= 2000 &&
+             data.year <= 2100 &&
+             data.month is int &&
+             data.month >= 1 &&
+             data.month <= 12 &&
+             data.completed is bool &&
+             data.recurring is bool &&
+             data.notes is string &&
+             data.notes.size() <= 300 &&
+             data.templateId is string &&
+             data.templateId.size() <= 128 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTemplate(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.concept is string &&
+             data.concept.size() >= 1 &&
+             data.concept.size() <= 80 &&
+             data.amountCop is int &&
+             data.amountCop > 0 &&
+             data.amountCop <= 100000000000 &&
+             data.type in ['INGRESO', 'GASTO'] &&
+             isValidCategory(data.category) &&
+             data.payDay in [1, 15, 30] &&
+             data.notes is string &&
+             data.notes.size() <= 300 &&
+             data.active is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'initialized', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'initialized', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['initialized', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(entryId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'concept', 'amountCop', 'type', 'category',
+                           'payDay', 'year', 'month', 'completed', 'recurring',
+                           'notes', 'templateId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'concept', 'amountCop', 'type', 'category',
+                           'payDay', 'year', 'month', 'completed', 'recurring',
+                           'notes', 'templateId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidEntry(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(entryId) &&
+                         isValidEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'concept', 'amountCop', 'type', 'category', 'payDay',
+                           'year', 'month', 'completed', 'recurring', 'notes',
+                           'templateId', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+      }
+
+      match /templates/{templateId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(templateId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(templateId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'concept', 'amountCop', 'type', 'category',
+                           'payDay', 'notes', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'concept', 'amountCop', 'type', 'category',
+                           'payDay', 'notes', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTemplate(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(templateId) &&
+                         isValidTemplate(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'concept', 'amountCop', 'type', 'category', 'payDay',
+                           'notes', 'active', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(templateId);
+      }
+    }
+  }
+}

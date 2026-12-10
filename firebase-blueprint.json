@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Estado inicial de la cuenta familiar del usuario.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del usuario autenticado."
+        },
+        "initialized": {
+          "type": "boolean",
+          "description": "Indica si ya se cargó la configuración inicial."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación establecida por FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización establecida por FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "initialized", "createdAt", "updatedAt"]
+    },
+    "FinanceEntry": {
+      "title": "FinanceEntry",
+      "description": "Movimiento mensual (ingreso o gasto) asignado a un día de pago.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del propietario del registro."
+        },
+        "concept": {
+          "type": "string",
+          "description": "Concepto o nombre del ingreso/gasto."
+        },
+        "amountCop": {
+          "type": "integer",
+          "description": "Monto en pesos colombianos (COP), entero positivo."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["INGRESO", "GASTO"],
+          "description": "Tipo de movimiento."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "CREDITO",
+            "MERCADO",
+            "CASA",
+            "AHORRO",
+            "ABONOS_CAPITAL",
+            "AJUSTE_GASTOS",
+            "INVERSIONES",
+            "INGRESOS"
+          ],
+          "description": "Categoría financiera con color asignado."
+        },
+        "payDay": {
+          "type": "integer",
+          "enum": [1, 15, 30],
+          "description": "Día de pago del movimiento (1, 15 o 30; día 30 se agrupa en la vista de Día 15)."
+        },
+        "year": {
+          "type": "integer",
+          "description": "Año del período (2000-2100)."
+        },
+        "month": {
+          "type": "integer",
+          "description": "Mes del período (1-12)."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Estado del botón Realizado."
+        },
+        "recurring": {
+          "type": "boolean",
+          "description": "Indica si el concepto es recurrente."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Notas adicionales opcionales."
+        },
+        "templateId": {
+          "type": "string",
+          "description": "ID de la plantilla recurrente asociada, o vacío."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación establecida por FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización establecida por FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "concept",
+        "amountCop",
+        "type",
+        "category",
+        "payDay",
+        "year",
+        "month",
+        "completed",
+        "recurring",
+        "notes",
+        "templateId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecurringTemplate": {
+      "title": "RecurringTemplate",
+      "description": "Plantilla mensual recurrente para generar movimientos automáticamente en meses nuevos.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del propietario de la plantilla."
+        },
+        "concept": {
+          "type": "string",
+          "description": "Concepto o nombre del movimiento recurrente."
+        },
+        "amountCop": {
+          "type": "integer",
+          "description": "Monto base en COP."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["INGRESO", "GASTO"],
+          "description": "Tipo de movimiento."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "CREDITO",
+            "MERCADO",
+            "CASA",
+            "AHORRO",
+            "ABONOS_CAPITAL",
+            "AJUSTE_GASTOS",
+            "INVERSIONES",
+            "INGRESOS"
+          ],
+          "description": "Categoría financiera."
+        },
+        "payDay": {
+          "type": "integer",
+          "enum": [1, 15, 30],
+          "description": "Día de pago asignado (1, 15 o 30)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Notas por defecto de la plantilla."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indica si la plantilla está activa."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación establecida por FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización establecida por FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "concept",
+        "amountCop",
+        "type",
+        "category",
+        "payDay",
+        "notes",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Documento raíz del usuario para rastrear inicialización."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/FinanceEntry" },
+      "description": "Movimientos financieros mensuales del usuario."
+    },
+    "/users/{userId}/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/RecurringTemplate" },
+      "description": "Plantillas recurrentes mensuales del usuario."
+    }
+  }
+}
