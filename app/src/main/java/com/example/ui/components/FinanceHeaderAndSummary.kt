@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,7 +23,6 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -64,7 +62,8 @@ import com.example.ui.theme.MonetaryMediumStyle
 
 @Composable
 fun InstitutionalTopHeader(
-  userEmail: String?,
+  householdName: String,
+  memberCount: Int,
   selectedYear: Int,
   selectedMonth: Int,
   onPrevMonth: () -> Unit,
@@ -72,13 +71,10 @@ fun InstitutionalTopHeader(
   onSelectMonthYear: (Int, Int) -> Unit,
   onOpenTemplates: () -> Unit,
   onClearMonth: () -> Unit,
-  onClearAll: () -> Unit,
-  onReloadSample: () -> Unit,
   onSignOut: () -> Unit,
 ) {
   var menuExpanded by remember { mutableStateOf(false) }
   var showPeriodPicker by remember { mutableStateOf(false) }
-  var confirmClearAll by remember { mutableStateOf(false) }
 
   Surface(
     color = MaterialTheme.colorScheme.surface,
@@ -101,30 +97,29 @@ fun InstitutionalTopHeader(
           modifier = Modifier.weight(1f),
         ) {
           Image(
-            painter = painterResource(id = R.drawable.finanzas_icon_fg_1796902018054),
-            contentDescription = "Finanzas Familiares",
+            painter = painterResource(id = R.drawable.nido_logo),
+            contentDescription = "Logo Nido",
             contentScale = ContentScale.Crop,
             modifier = Modifier
-              .size(38.dp)
-              .clip(RoundedCornerShape(10.dp)),
+              .size(42.dp)
+              .clip(RoundedCornerShape(10.dp))
+              .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
           )
           Column {
             Text(
-              text = "Finanzas Familiares",
+              text = householdName.ifBlank { "Finanzas Familiares" },
               style = MaterialTheme.typography.titleLarge,
               color = MaterialTheme.colorScheme.onSurface,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
-            if (!userEmail.isNullOrBlank()) {
-              Text(
-                text = userEmail,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-              )
-            }
+            Text(
+              text = if (memberCount > 1) "Espacio compartido ($memberCount personas)" else "Cuenta individual",
+              style = MaterialTheme.typography.labelSmall,
+              color = if (memberCount > 1) ColorIncomeGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
           }
         }
 
@@ -135,7 +130,7 @@ fun InstitutionalTopHeader(
           ) {
             Icon(
               imageVector = Icons.Rounded.MoreVert,
-              contentDescription = "Opciones de administración",
+              contentDescription = "Opciones rápidas",
             )
           }
 
@@ -159,24 +154,6 @@ fun InstitutionalTopHeader(
                 onClearMonth()
               },
             )
-            DropdownMenuItem(
-              text = { Text("Cargar datos de ejemplo") },
-              leadingIcon = { Icon(Icons.Rounded.RestartAlt, contentDescription = null) },
-              onClick = {
-                menuExpanded = false
-                onReloadSample()
-              },
-            )
-            DropdownMenuItem(
-              text = { Text("Limpiar todos los datos", color = ColorDangerRed) },
-              leadingIcon = {
-                Icon(Icons.Rounded.DeleteSweep, contentDescription = null, tint = ColorDangerRed)
-              },
-              onClick = {
-                menuExpanded = false
-                confirmClearAll = true
-              },
-            )
             HorizontalDivider()
             DropdownMenuItem(
               text = { Text("Cerrar sesión") },
@@ -194,7 +171,6 @@ fun InstitutionalTopHeader(
 
       Spacer(modifier = Modifier.height(10.dp))
 
-      // Month & Year Selector Bar
       Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
@@ -264,31 +240,6 @@ fun InstitutionalTopHeader(
       onConfirm = { y, m ->
         showPeriodPicker = false
         onSelectMonthYear(y, m)
-      },
-    )
-  }
-
-  if (confirmClearAll) {
-    AlertDialog(
-      onDismissRequest = { confirmClearAll = false },
-      title = { Text("Limpiar todos los registros") },
-      text = {
-        Text("Se eliminarán todos los movimientos de todos los meses y todas las plantillas recurrentes para empezar desde cero.")
-      },
-      confirmButton = {
-        TextButton(
-          onClick = {
-            confirmClearAll = false
-            onClearAll()
-          },
-        ) {
-          Text("Limpiar todo", color = ColorDangerRed)
-        }
-      },
-      dismissButton = {
-        TextButton(onClick = { confirmClearAll = false }) {
-          Text("Cancelar")
-        }
       },
     )
   }

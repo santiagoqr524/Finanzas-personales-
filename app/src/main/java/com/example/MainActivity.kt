@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -69,6 +71,7 @@ import com.example.ui.components.AnalyticsSection
 import com.example.ui.components.ChecklistSection
 import com.example.ui.components.EntryEditorSheet
 import com.example.ui.components.InstitutionalTopHeader
+import com.example.ui.components.SettingsSection
 import com.example.ui.components.TemplatesManagementSheet
 import com.example.ui.theme.FinanzasTheme
 import com.google.firebase.Firebase
@@ -146,9 +149,10 @@ fun AppContent() {
     }
     else -> {
       val uid = user.uid
-      key(uid) {
+      val userEmail = user.email.orEmpty()
+      key(uid, userEmail) {
         val viewModel: FinanceViewModel = viewModel(
-          key = uid,
+          key = "$uid:$userEmail",
           factory = viewModelFactory {
             initializer {
               val app = checkNotNull(this[APPLICATION_KEY]) {
@@ -159,13 +163,15 @@ fun AppContent() {
               FinanceViewModel(
                 repository = FinanceRepository(db),
                 currentUserId = uid,
+                currentUserEmail = userEmail,
               )
             }
           },
         )
 
         FinanzasDashboardScreen(
-          userEmail = user.email,
+          userUid = uid,
+          userEmail = userEmail,
           viewModel = viewModel,
           onSignOut = {
             signOut(credentialManager = credentialManager, scope = scope)
@@ -178,11 +184,17 @@ fun AppContent() {
 
 @Composable
 private fun FinanzasDashboardScreen(
-  userEmail: String?,
+  userUid: String,
+  userEmail: String,
   viewModel: FinanceViewModel,
   onSignOut: () -> Unit,
 ) {
   val controls by viewModel.controls.collectAsStateWithLifecycle()
+  val householdsState by viewModel.householdsState.collectAsStateWithLifecycle()
+  val activeHousehold by viewModel.activeHousehold.collectAsStateWithLifecycle()
+  val categoriesState by viewModel.categoriesState.collectAsStateWithLifecycle()
+  val configuredPayDays by viewModel.configuredPayDays.collectAsStateWithLifecycle()
+  val effectivePayDayTab by viewModel.effectivePayDayTab.collectAsStateWithLifecycle()
   val entriesState by viewModel.entriesState.collectAsStateWithLifecycle()
   val templatesState by viewModel.templatesState.collectAsStateWithLifecycle()
   val monthEntries by viewModel.monthEntries.collectAsStateWithLifecycle()
@@ -203,11 +215,13 @@ private fun FinanzasDashboardScreen(
     }
   }
 
-  // Handle back press on Analytics tab to return directly to Checklists
-  BackHandler(enabled = controls.activeSection == AppSection.ANALYTICS) {
+  BackHandler(enabled = controls.activeSection != AppSection.CHECKLISTS) {
     viewModel.selectSection(AppSection.CHECKLISTS)
   }
 
+  val households = (householdsState as? UiState.Success)?.data.orEmpty()
+  val categories = (categoriesState as? UiState.Success)?.data.orEmpty()
+  val allEntries = (entriesState as? UiState.Success)?.data.orEmpty()
   val templates = (templatesState as? UiState.Success)?.data.orEmpty()
   val hasActiveTemplates = templates.any { it.active }
 
@@ -219,16 +233,18 @@ private fun FinanzasDashboardScreen(
       contentWindowInsets = WindowInsets.navigationBars,
       snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
       floatingActionButton = {
-        FloatingActionButton(
-          onClick = { viewModel.openNewEntryEditor() },
-          containerColor = MaterialTheme.colorScheme.primary,
-          contentColor = MaterialTheme.colorScheme.onPrimary,
-          modifier = Modifier.testTag("add_entry_fab"),
-        ) {
-          Icon(
-            imageVector = Icons.Rounded.Add,
-            contentDescription = "Agregar movimiento",
-          )
+        if (controls.activeSection != AppSection.SETTINGS) {
+          FloatingActionButton(
+            onClick = { viewModel.openNewEntryEditor() },
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.testTag("add_entry_fab"),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.Add,
+              contentDescription = "Agregar movimiento",
+            )
+          }
         }
       },
       bottomBar = {
@@ -246,6 +262,7 @@ private fun FinanzasDashboardScreen(
                     imageVector = when (section) {
                       AppSection.CHECKLISTS -> if (selected) Icons.Rounded.Checklist else Icons.Outlined.Checklist
                       AppSection.ANALYTICS -> if (selected) Icons.Rounded.BarChart else Icons.Outlined.BarChart
+                      AppSection.SETTINGS -> if (selected) Icons.Rounded.Settings else Icons.Outlined.Settings
                     },
                     contentDescription = section.label,
                   )
@@ -279,6 +296,7 @@ private fun FinanzasDashboardScreen(
                     imageVector = when (section) {
                       AppSection.CHECKLISTS -> if (selected) Icons.Rounded.Checklist else Icons.Outlined.Checklist
                       AppSection.ANALYTICS -> if (selected) Icons.Rounded.BarChart else Icons.Outlined.BarChart
+                      AppSection.SETTINGS -> if (selected) Icons.Rounded.Settings else Icons.Outlined.Settings
                     },
                     contentDescription = section.label,
                   )
@@ -303,7 +321,8 @@ private fun FinanzasDashboardScreen(
               .fillMaxHeight(),
           ) {
             InstitutionalTopHeader(
-              userEmail = userEmail,
+              householdName = activeHousehold?.name ?: "Finanzas Familiares",
+              memberCount = activeHousehold?.memberEmails?.size ?: 1,
               selectedYear = controls.selectedYear,
               selectedMonth = controls.selectedMonth,
               onPrevMonth = { viewModel.stepMonth(-1) },
@@ -311,8 +330,6 @@ private fun FinanzasDashboardScreen(
               onSelectMonthYear = { y, m -> viewModel.selectMonthYear(y, m) },
               onOpenTemplates = { viewModel.openTemplatesSheet() },
               onClearMonth = { viewModel.clearCurrentMonth() },
-              onClearAll = { viewModel.clearAllSampleOrUserData() },
-              onReloadSample = { viewModel.reloadSampleData() },
               onSignOut = onSignOut,
             )
 
@@ -351,8 +368,9 @@ private fun FinanzasDashboardScreen(
                   when (section) {
                     AppSection.CHECKLISTS -> {
                       ChecklistSection(
-                        selectedTab = controls.selectedPayDayTab,
-                        onSelectTab = viewModel::selectPayDayTab,
+                        configuredPayDays = configuredPayDays,
+                        selectedPayDay = effectivePayDayTab,
+                        onSelectPayDay = viewModel::selectPayDayBucket,
                         entriesInTab = activeChecklistEntries,
                         allEntriesInMonthCount = monthEntries.size,
                         hasActiveTemplates = hasActiveTemplates,
@@ -364,18 +382,40 @@ private fun FinanzasDashboardScreen(
                         onEditEntry = viewModel::openEditEntryEditor,
                         onGenerateRecurring = viewModel::generateRecurringForCurrentMonth,
                         onNewEntry = viewModel::openNewEntryEditor,
-                        onReloadSample = viewModel::reloadSampleData,
                       )
                     }
                     AppSection.ANALYTICS -> {
                       AnalyticsSection(
-                        selectedPeriod = controls.selectedChartPeriod,
-                        onSelectPeriod = viewModel::selectChartPeriod,
+                        configuredPayDays = configuredPayDays,
+                        selectedDayFilter = controls.selectedChartDayFilter,
+                        onSelectDayFilter = viewModel::selectChartDayFilter,
                         selectedYear = controls.selectedYear,
                         selectedMonth = controls.selectedMonth,
                         chartMetrics = chartMetrics,
                         categoryBreakdown = categoryBreakdown,
                         annualSummary = annualSummary,
+                      )
+                    }
+                    AppSection.SETTINGS -> {
+                      SettingsSection(
+                        userUid = userUid,
+                        userEmail = userEmail,
+                        households = households,
+                        activeHousehold = activeHousehold,
+                        categories = categories,
+                        allEntries = allEntries,
+                        monthEntries = monthEntries,
+                        selectedYear = controls.selectedYear,
+                        selectedMonth = controls.selectedMonth,
+                        isMutating = controls.isMutating,
+                        onSelectHousehold = viewModel::selectHousehold,
+                        onUpdateHouseholdName = viewModel::updateHouseholdName,
+                        onAddCollaborator = viewModel::addCollaboratorEmail,
+                        onRemoveCollaborator = viewModel::removeCollaboratorEmail,
+                        onCreateCategory = viewModel::createCategory,
+                        onDeleteCategory = viewModel::deleteCategory,
+                        onSavePayDays = viewModel::updatePayDays,
+                        onSignOut = onSignOut,
                       )
                     }
                   }
@@ -391,6 +431,9 @@ private fun FinanzasDashboardScreen(
   if (controls.isEditorOpen) {
     EntryEditorSheet(
       editingEntry = controls.editingEntry,
+      categories = categories,
+      configuredPayDays = configuredPayDays,
+      defaultPayDay = effectivePayDayTab,
       isMutating = controls.isMutating,
       onDismiss = viewModel::closeEditor,
       onSave = viewModel::saveEntry,

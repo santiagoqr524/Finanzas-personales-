@@ -34,11 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.model.MovementType
 import com.example.model.RecurringTemplate
 import com.example.model.formatCop
 import com.example.ui.theme.ColorDangerRed
-import com.example.ui.theme.ColorIncomeGreen
 import com.example.ui.theme.MonetarySmallStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,9 +94,6 @@ fun TemplatesManagementSheet(
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           items(templates, key = { it.id }) { tpl ->
-            val cat = tpl.categoryEnum
-            val isIncome = tpl.movementTypeEnum == MovementType.INGRESO
-            val accent = if (isIncome) ColorIncomeGreen else cat.color
             Surface(
               shape = MaterialTheme.shapes.medium,
               color = MaterialTheme.colorScheme.surface,
@@ -117,7 +112,7 @@ fun TemplatesManagementSheet(
                   modifier = Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(accent),
+                    .background(tpl.color),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                   Text(
@@ -127,7 +122,7 @@ fun TemplatesManagementSheet(
                     overflow = TextOverflow.Ellipsis,
                   )
                   Text(
-                    text = "${formatCop(tpl.amountCop)} • Día ${tpl.payDay} • ${cat.label}",
+                    text = "${formatCop(tpl.amountCop)} • Día ${tpl.payDay} • ${tpl.categoryName}",
                     style = MonetarySmallStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

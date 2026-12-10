@@ -215,13 +215,13 @@ fun AuthScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
         Image(
-          painter = painterResource(id = R.drawable.finanzas_icon_fg_1796902018054),
-          contentDescription = "Ícono de Finanzas Familiares",
+          painter = painterResource(id = R.drawable.nido_logo),
+          contentDescription = "Logo de Nido Finanzas",
           contentScale = ContentScale.Crop,
           modifier = Modifier
-            .size(72.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp)),
+            .size(96.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(22.dp)),
         )
 
         Spacer(modifier = Modifier.height(16.dp))

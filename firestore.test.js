@@ -9,45 +9,68 @@ const fs = require("node:fs");
 let testEnv;
 const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
 const ALICE_UID = "alice_123";
+const ALICE_EMAIL = "alice@example.com";
 const BOB_UID = "bob_456";
+const BOB_EMAIL = "bob@example.com";
+const CHARLIE_UID = "charlie_789";
+const CHARLIE_EMAIL = "charlie@example.com";
+const HOUSEHOLD_ID = ALICE_UID;
 
 const [emulatorHost, emulatorPortStr] = (
   process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085"
 ).split(":");
 const emulatorPort = parseInt(emulatorPortStr, 10);
 
-function validEntryPayload(uid, overrides = {}) {
+function validHouseholdPayload(memberEmails = [ALICE_EMAIL], overrides = {}) {
   const now = new Date(Date.now() - 2000);
   return {
-    userId: uid,
-    concept: "Arriendo Apartamento",
-    amountCop: 1850000,
-    type: "GASTO",
-    category: "CASA",
-    payDay: 1,
-    year: 2026,
-    month: 12,
-    completed: false,
-    recurring: true,
-    notes: "Transferencia bancaria",
-    templateId: "tpl_arriendo",
+    ownerId: ALICE_UID,
+    ownerEmail: ALICE_EMAIL,
+    name: "Nido Familiar",
+    memberUids: [ALICE_UID],
+    memberEmails,
+    payDaysCount: 2,
+    payDays: [1, 15],
+    initialized: true,
     createdAt: now,
     updatedAt: now,
     ...overrides,
   };
 }
 
-function validTemplatePayload(uid, overrides = {}) {
-  const now = new Date(Date.now() - 2000);
+function validCategoryPayload(memberEmails = [ALICE_EMAIL], overrides = {}) {
+  const now = new Date(Date.now() - 1000);
   return {
-    userId: uid,
-    concept: "Cuota Crédito Vehículo",
-    amountCop: 920000,
+    householdId: HOUSEHOLD_ID,
+    memberEmails,
+    name: "Educación",
+    colorHex: "#6366F1",
     type: "GASTO",
-    category: "CREDITO",
-    payDay: 15,
-    notes: "Débito automático",
-    active: true,
+    createdAt: now,
+    updatedAt: now,
+    ...overrides,
+  };
+}
+
+function validEntryPayload(createdByUid = ALICE_UID, memberEmails = [ALICE_EMAIL], overrides = {}) {
+  const now = new Date(Date.now() - 1000);
+  return {
+    householdId: HOUSEHOLD_ID,
+    memberEmails,
+    createdByUid,
+    concept: "Colegio",
+    amountCop: 780000,
+    type: "GASTO",
+    categoryId: "cat_educacion",
+    categoryName: "Educación",
+    categoryColorHex: "#6366F1",
+    payDay: 8,
+    year: 2026,
+    month: 12,
+    completed: false,
+    recurring: true,
+    notes: "Pago mensual",
+    templateId: "",
     createdAt: now,
     updatedAt: now,
     ...overrides,
@@ -78,174 +101,143 @@ beforeEach(async () => {
   }
 });
 
-test("Unauthenticated user: denied all reads and writes", async () => {
+test("Unauthenticated and unverified-email users: denied all reads and writes", async () => {
   const unauthDb = testEnv.unauthenticatedContext().firestore();
-  await assertFails(unauthDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(unauthDb.collection("households").doc(HOUSEHOLD_ID).get());
   await assertFails(
-    unauthDb.collection("users").doc(ALICE_UID).collection("entries").get()
+    unauthDb.collection("households").doc(HOUSEHOLD_ID).set(validHouseholdPayload())
   );
+
+  // Email spoofing test: matching email but email_verified = false must fail
+  const spoofDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: ALICE_EMAIL,
+    email_verified: false,
+  }).firestore();
   await assertFails(
-    unauthDb
-      .collection("users")
-      .doc(ALICE_UID)
-      .collection("entries")
-      .doc("entry_1")
-      .set(validEntryPayload(ALICE_UID))
+    spoofDb.collection("households").doc(HOUSEHOLD_ID).set(validHouseholdPayload())
   );
 });
 
-test("Authenticated owner: valid Kotlin entry create, partial update (Realizado & edit), list, and delete succeed", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const entriesCol = aliceDb
-    .collection("users")
-    .doc(ALICE_UID)
-    .collection("entries");
+test("Owner can create household, custom categories, flexible pay days (1,2,4), and entries", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: ALICE_EMAIL,
+    email_verified: true,
+  }).firestore();
 
-  // Create profile doc
-  await assertSucceeds(
-    aliceDb
-      .collection("users")
-      .doc(ALICE_UID)
-      .set({
-        userId: ALICE_UID,
-        initialized: true,
-        createdAt: new Date(Date.now() - 2000),
-        updatedAt: new Date(Date.now() - 2000),
-      })
-  );
+  const hhRef = aliceDb.collection("households").doc(HOUSEHOLD_ID);
+  await assertSucceeds(hhRef.set(validHouseholdPayload()));
 
-  // Create entry
+  // Update payDays to 4 days per month
   await assertSucceeds(
-    entriesCol.doc("entry_1").set(validEntryPayload(ALICE_UID))
-  );
-
-  // Partial update: toggle Realizado (completed)
-  await assertSucceeds(
-    entriesCol.doc("entry_1").update({
-      completed: true,
+    hhRef.update({
+      payDaysCount: 4,
+      payDays: [1, 8, 15, 22],
       updatedAt: new Date(Date.now() - 500),
     })
   );
 
-  // Partial update: edit concept, amountCop, payDay 30, notes
+  // Create and delete custom category
+  const catRef = hhRef.collection("categories").doc("cat_educacion");
+  await assertSucceeds(catRef.set(validCategoryPayload()));
   await assertSucceeds(
-    entriesCol.doc("entry_1").update({
-      concept: "Tarjeta de Crédito",
-      amountCop: 640000,
-      category: "CREDITO",
-      payDay: 30,
-      notes: "Cuota variable diciembre",
+    hhRef.collection("categories").where("memberEmails", "array-contains", ALICE_EMAIL).get()
+  );
+
+  // Create entry with payDay 8 and toggle Realizado
+  const entryRef = hhRef.collection("entries").doc("entry_1");
+  await assertSucceeds(entryRef.set(validEntryPayload()));
+  await assertSucceeds(
+    entryRef.update({
+      completed: true,
       updatedAt: new Date(Date.now() - 300),
     })
   );
+  await assertSucceeds(
+    hhRef.collection("entries").where("memberEmails", "array-contains", ALICE_EMAIL).get()
+  );
 
-  // List query matching Kotlin observeEntries(userId)
-  await assertSucceeds(entriesCol.where("year", "==", 2026).get());
-  await assertSucceeds(entriesCol.get());
-
-  // Delete entry
-  await assertSucceeds(entriesCol.doc("entry_1").delete());
+  // Delete category
+  await assertSucceeds(catRef.delete());
 });
 
-test("Authenticated owner: valid template create, partial update, and list succeed", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const tplCol = aliceDb
-    .collection("users")
-    .doc(ALICE_UID)
-    .collection("templates");
+test("Shared finances: invited spouse email can read, create, and update Realizado; outsider cannot", async () => {
+  const sharedEmails = [ALICE_EMAIL, BOB_EMAIL];
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: ALICE_EMAIL,
+    email_verified: true,
+  }).firestore();
 
+  const hhRef = aliceDb.collection("households").doc(HOUSEHOLD_ID);
+  await assertSucceeds(hhRef.set(validHouseholdPayload(sharedEmails)));
   await assertSucceeds(
-    tplCol.doc("tpl_1").set(validTemplatePayload(ALICE_UID))
+    hhRef.collection("entries").doc("entry_shared").set(validEntryPayload(ALICE_UID, sharedEmails))
   );
+
+  // Spouse Bob (invited by email) reads and toggles Realizado
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: BOB_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const bobHhQuery = bobDb.collection("households").where("memberEmails", "array-contains", BOB_EMAIL);
+  await assertSucceeds(bobHhQuery.get());
+
+  const bobEntries = bobDb.collection("households").doc(HOUSEHOLD_ID).collection("entries");
+  await assertSucceeds(bobEntries.where("memberEmails", "array-contains", BOB_EMAIL).get());
   await assertSucceeds(
-    tplCol.doc("tpl_1").update({
-      amountCop: 950000,
-      active: false,
-      updatedAt: new Date(Date.now() - 500),
-    })
-  );
-  await assertSucceeds(tplCol.get());
-});
-
-test("Security bounds: reject @DocumentId 'id' field, immutable field tampering, future timestamps, and invalid category/payDay", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const entriesCol = aliceDb
-    .collection("users")
-    .doc(ALICE_UID)
-    .collection("entries");
-
-  // Reject ghost 'id' field
-  await assertFails(
-    entriesCol.doc("entry_bad_id").set(validEntryPayload(ALICE_UID, { id: "entry_bad_id" }))
-  );
-
-  // Reject invalid category
-  await assertFails(
-    entriesCol.doc("entry_bad_cat").set(validEntryPayload(ALICE_UID, { category: "OTRO" }))
-  );
-
-  // Reject invalid payDay (must be 1, 15, or 30)
-  await assertFails(
-    entriesCol.doc("entry_bad_day").set(validEntryPayload(ALICE_UID, { payDay: 10 }))
-  );
-
-  // Reject negative/zero amount
-  await assertFails(
-    entriesCol.doc("entry_bad_amt").set(validEntryPayload(ALICE_UID, { amountCop: 0 }))
-  );
-
-  // Reject future timestamp
-  await assertFails(
-    entriesCol
-      .doc("entry_future_ts")
-      .set(validEntryPayload(ALICE_UID, { createdAt: new Date(Date.now() + 60000) }))
-  );
-
-  // Valid create followed by immutable createdAt/userId update rejection
-  await assertSucceeds(
-    entriesCol.doc("entry_ok").set(validEntryPayload(ALICE_UID))
-  );
-  await assertFails(
-    entriesCol.doc("entry_ok").update({
-      createdAt: new Date(Date.now() - 500),
-      updatedAt: new Date(Date.now() - 500),
-    })
-  );
-  await assertFails(
-    entriesCol.doc("entry_ok").update({
-      userId: BOB_UID,
-      updatedAt: new Date(Date.now() - 500),
-    })
-  );
-});
-
-test("Cross-user isolation: Alice cannot read, list, create, update, or delete Bob's data", async () => {
-  await testEnv.withSecurityRulesDisabled(async (context) => {
-    const bobDb = context.firestore();
-    await bobDb
-      .collection("users")
-      .doc(BOB_UID)
-      .collection("entries")
-      .doc("bob_entry")
-      .set(validEntryPayload(BOB_UID));
-  });
-
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const bobEntries = aliceDb
-    .collection("users")
-    .doc(BOB_UID)
-    .collection("entries");
-
-  await assertFails(bobEntries.doc("bob_entry").get());
-  await assertFails(bobEntries.get());
-  await assertFails(
-    bobEntries.doc("hijack").set(validEntryPayload(ALICE_UID))
-  );
-  await assertFails(
-    bobEntries.doc("bob_entry").update({
+    bobEntries.doc("entry_shared").update({
       completed: true,
-      updatedAt: new Date(Date.now() - 500),
+      updatedAt: new Date(Date.now() - 200),
     })
   );
-  await assertFails(bobEntries.doc("bob_entry").delete());
+  await assertSucceeds(
+    bobEntries.doc("entry_by_bob").set(validEntryPayload(BOB_UID, sharedEmails))
+  );
+
+  // Outsider Charlie cannot list, read, or mutate
+  const charlieDb = testEnv.authenticatedContext(CHARLIE_UID, {
+    email: CHARLIE_EMAIL,
+    email_verified: true,
+  }).firestore();
+  await assertFails(charlieDb.collection("households").doc(HOUSEHOLD_ID).get());
+  await assertFails(
+    charlieDb.collection("households").doc(HOUSEHOLD_ID).collection("entries").doc("entry_shared").get()
+  );
+  await assertFails(
+    charlieDb.collection("households").doc(HOUSEHOLD_ID).collection("entries").get()
+  );
+  await assertFails(
+    charlieDb.collection("households").doc(HOUSEHOLD_ID).collection("entries").where("memberEmails", "array-contains", ALICE_EMAIL).get()
+  );
+  await assertFails(
+    charlieDb.collection("households").doc(HOUSEHOLD_ID).collection("entries").doc("entry_shared").update({
+      completed: false,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+});
+
+test("Validation rejects invalid payDaysCount (3), invalid payDay (35), invalid colorHex, or ghost id", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: ALICE_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const hhRef = aliceDb.collection("households").doc(HOUSEHOLD_ID);
+  await assertSucceeds(hhRef.set(validHouseholdPayload()));
+
+  await assertFails(
+    hhRef.update({
+      payDaysCount: 3,
+      payDays: [1, 10, 20],
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+  await assertFails(
+    hhRef.collection("categories").doc("bad_color").set(validCategoryPayload([ALICE_EMAIL], { colorHex: "red" }))
+  );
+  await assertFails(
+    hhRef.collection("entries").doc("bad_day").set(validEntryPayload(ALICE_UID, [ALICE_EMAIL], { payDay: 35 }))
+  );
+  await assertFails(
+    hhRef.collection("entries").doc("ghost_id").set(validEntryPayload(ALICE_UID, [ALICE_EMAIL], { id: "ghost_id" }))
+  );
 });

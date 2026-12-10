@@ -24,15 +24,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material.icons.rounded.PostAdd
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -53,7 +50,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.FinanceEntry
 import com.example.model.MovementType
-import com.example.model.PayDayTab
 import com.example.model.PeriodMetrics
 import com.example.model.formatCop
 import com.example.model.monthNameEs
@@ -63,8 +59,9 @@ import com.example.ui.theme.MonetaryMediumStyle
 
 @Composable
 fun ChecklistSection(
-  selectedTab: PayDayTab,
-  onSelectTab: (PayDayTab) -> Unit,
+  configuredPayDays: List<Int>,
+  selectedPayDay: Int,
+  onSelectPayDay: (Int) -> Unit,
   entriesInTab: List<FinanceEntry>,
   allEntriesInMonthCount: Int,
   hasActiveTemplates: Boolean,
@@ -76,9 +73,11 @@ fun ChecklistSection(
   onEditEntry: (FinanceEntry) -> Unit,
   onGenerateRecurring: () -> Unit,
   onNewEntry: () -> Unit,
-  onReloadSample: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val tabLabelPrefix = if (configuredPayDays.size <= 2) "Pago Día" else "Día"
+  val selectedTabLabel = "$tabLabelPrefix $selectedPayDay"
+
   LazyColumn(
     modifier = modifier.fillMaxWidth(),
     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
@@ -93,14 +92,16 @@ fun ChecklistSection(
 
     item(key = "payday_tabs") {
       PayDaySegmentedTabs(
-        selectedTab = selectedTab,
-        onSelectTab = onSelectTab,
+        payDays = configuredPayDays,
+        selectedPayDay = selectedPayDay,
+        labelPrefix = tabLabelPrefix,
+        onSelectPayDay = onSelectPayDay,
       )
     }
 
     item(key = "tab_status_strip") {
       ChecklistSubHeader(
-        tab = selectedTab,
+        tabLabel = selectedTabLabel,
         metrics = tabMetrics,
         onGenerateRecurring = if (hasActiveTemplates && entriesInTab.isNotEmpty()) onGenerateRecurring else null,
       )
@@ -114,7 +115,6 @@ fun ChecklistSection(
           hasActiveTemplates = hasActiveTemplates,
           onGenerateRecurring = onGenerateRecurring,
           onNewEntry = onNewEntry,
-          onReloadSample = onReloadSample,
         )
       }
     } else if (entriesInTab.isEmpty()) {
@@ -140,15 +140,11 @@ fun ChecklistSection(
               modifier = Modifier.size(34.dp),
             )
             Text(
-              text = "Sin movimientos en ${selectedTab.label}",
+              text = "Sin movimientos en $selectedTabLabel",
               style = MaterialTheme.typography.titleMedium,
             )
             Text(
-              text = if (selectedTab == PayDayTab.DAY_15) {
-                "Aquí se agrupan tus movimientos de día 15 y día 30."
-              } else {
-                "Agrega un concepto para el inicio de mes o carga tus recurrentes."
-              },
+              text = "Agrega un concepto para este corte o carga tus movimientos recurrentes.",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -183,8 +179,10 @@ fun ChecklistSection(
 
 @Composable
 private fun PayDaySegmentedTabs(
-  selectedTab: PayDayTab,
-  onSelectTab: (PayDayTab) -> Unit,
+  payDays: List<Int>,
+  selectedPayDay: Int,
+  labelPrefix: String,
+  onSelectPayDay: (Int) -> Unit,
 ) {
   Surface(
     shape = MaterialTheme.shapes.medium,
@@ -199,8 +197,8 @@ private fun PayDaySegmentedTabs(
         .padding(4.dp),
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      PayDayTab.entries.forEach { tab ->
-        val selected = tab == selectedTab
+      payDays.forEach { day ->
+        val selected = day == selectedPayDay
         val bg by animateColorAsState(
           targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
           label = "payday_tab_bg",
@@ -214,17 +212,19 @@ private fun PayDaySegmentedTabs(
             .weight(1f)
             .clip(MaterialTheme.shapes.small)
             .background(bg)
-            .clickable { onSelectTab(tab) }
+            .clickable { onSelectPayDay(day) }
             .minimumInteractiveComponentSize()
-            .padding(vertical = 10.dp, horizontal = 8.dp)
-            .testTag("tab_${tab.name.lowercase()}"),
+            .padding(vertical = 10.dp, horizontal = 6.dp)
+            .testTag("tab_day_$day"),
           contentAlignment = Alignment.Center,
         ) {
           Text(
-            text = tab.label,
+            text = "$labelPrefix $day",
             style = MaterialTheme.typography.titleSmall,
             color = fg,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
       }
@@ -234,7 +234,7 @@ private fun PayDaySegmentedTabs(
 
 @Composable
 private fun ChecklistSubHeader(
-  tab: PayDayTab,
+  tabLabel: String,
   metrics: PeriodMetrics,
   onGenerateRecurring: (() -> Unit)?,
 ) {
@@ -254,7 +254,7 @@ private fun ChecklistSubHeader(
     ) {
       Column(modifier = Modifier.weight(1f)) {
         Text(
-          text = "${tab.label} • ${metrics.completedCount}/${metrics.totalCount} realizados",
+          text = "$tabLabel • ${metrics.completedCount}/${metrics.totalCount} realizados",
           style = MaterialTheme.typography.labelLarge,
           color = MaterialTheme.colorScheme.onSurface,
         )
@@ -288,7 +288,6 @@ private fun EmptyMonthCard(
   hasActiveTemplates: Boolean,
   onGenerateRecurring: () -> Unit,
   onNewEntry: () -> Unit,
-  onReloadSample: () -> Unit,
 ) {
   Surface(
     shape = MaterialTheme.shapes.large,
@@ -328,7 +327,7 @@ private fun EmptyMonthCard(
         text = if (hasActiveTemplates) {
           "Genera automáticamente tus ingresos, créditos y gastos recurrentes para este mes con un toque."
         } else {
-          "Agrega tu primer movimiento del hogar o carga la plantilla de ejemplo para empezar de inmediato."
+          "Agrega tu primer ingreso o gasto del hogar usando el botón inferior."
         },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -346,25 +345,14 @@ private fun EmptyMonthCard(
           Spacer(Modifier.width(8.dp))
           Text("Cargar ítems recurrentes")
         }
-      } else {
-        Button(
-          onClick = onReloadSample,
-          modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .testTag("load_sample_button"),
-        ) {
-          Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(20.dp))
-          Spacer(Modifier.width(8.dp))
-          Text("Cargar plantilla de ejemplo")
-        }
       }
 
       OutlinedButton(
         onClick = onNewEntry,
         modifier = Modifier
           .fillMaxWidth()
-          .height(48.dp),
+          .height(48.dp)
+          .testTag("add_manual_entry_button"),
       ) {
         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
@@ -380,9 +368,8 @@ private fun FinanceChecklistItemCard(
   onToggleCompleted: () -> Unit,
   onClick: () -> Unit,
 ) {
-  val cat = entry.categoryEnum
   val isIncome = entry.movementTypeEnum == MovementType.INGRESO
-  val accentColor = if (isIncome) ColorIncomeGreen else cat.color
+  val accentColor = entry.color
 
   Surface(
     shape = MaterialTheme.shapes.medium,
@@ -408,7 +395,6 @@ private fun FinanceChecklistItemCard(
         .height(IntrinsicSize.Min),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      // Category color indicator bar
       Box(
         modifier = Modifier
           .width(6.dp)
@@ -442,7 +428,6 @@ private fun FinanceChecklistItemCard(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-          // Category badge with exact color
           Surface(
             shape = RoundedCornerShape(6.dp),
             color = accentColor.copy(alpha = 0.14f),
@@ -459,7 +444,7 @@ private fun FinanceChecklistItemCard(
                   .background(accentColor),
               )
               Text(
-                text = cat.label,
+                text = entry.categoryName,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -468,7 +453,6 @@ private fun FinanceChecklistItemCard(
             }
           }
 
-          // Pay day badge (shows Día 30 clearly when payDay == 30 inside Pago Día 15!)
           Surface(
             shape = RoundedCornerShape(6.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
@@ -502,7 +486,6 @@ private fun FinanceChecklistItemCard(
         }
       }
 
-      // Prominent "Realizado" toggle button right in front of the item
       Box(
         modifier = Modifier.padding(end = 10.dp),
       ) {

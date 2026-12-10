@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,7 +40,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.CategoryBreakdownItem
-import com.example.model.ChartPeriodFilter
 import com.example.model.MonthlyAnnualItem
 import com.example.model.PeriodMetrics
 import com.example.model.formatCop
@@ -53,8 +51,9 @@ import com.example.ui.theme.MonetarySmallStyle
 
 @Composable
 fun AnalyticsSection(
-  selectedPeriod: ChartPeriodFilter,
-  onSelectPeriod: (ChartPeriodFilter) -> Unit,
+  configuredPayDays: List<Int>,
+  selectedDayFilter: Int?,
+  onSelectDayFilter: (Int?) -> Unit,
   selectedYear: Int,
   selectedMonth: Int,
   chartMetrics: PeriodMetrics,
@@ -62,6 +61,12 @@ fun AnalyticsSection(
   annualSummary: List<MonthlyAnnualItem>,
   modifier: Modifier = Modifier,
 ) {
+  val activeDayFilter = if (selectedDayFilter != null && selectedDayFilter in configuredPayDays) {
+    selectedDayFilter
+  } else {
+    null
+  }
+
   LazyColumn(
     modifier = modifier.fillMaxWidth(),
     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
@@ -69,17 +74,14 @@ fun AnalyticsSection(
   ) {
     item(key = "chart_period_filter") {
       ChartPeriodSegmentedBar(
-        selected = selectedPeriod,
-        onSelect = onSelectPeriod,
+        payDays = configuredPayDays,
+        selectedDay = activeDayFilter,
+        onSelect = onSelectDayFilter,
       )
     }
 
     item(key = "chart_kpi_grid") {
-      val label = when (selectedPeriod) {
-        ChartPeriodFilter.MONTH -> monthNameEs(selectedMonth)
-        ChartPeriodFilter.DAY_1 -> "Día 1"
-        ChartPeriodFilter.DAY_15 -> "Día 15"
-      }
+      val label = if (activeDayFilter == null) monthNameEs(selectedMonth) else "Día $activeDayFilter"
       MonthKpiGrid(
         metrics = chartMetrics,
         periodLabel = label,
@@ -88,7 +90,7 @@ fun AnalyticsSection(
 
     item(key = "category_bar_chart") {
       CategoryExpenseChartCard(
-        periodFilter = selectedPeriod,
+        selectedDayFilter = activeDayFilter,
         selectedMonth = selectedMonth,
         totalGastos = chartMetrics.totalGastos,
         breakdown = categoryBreakdown,
@@ -107,9 +109,12 @@ fun AnalyticsSection(
 
 @Composable
 private fun ChartPeriodSegmentedBar(
-  selected: ChartPeriodFilter,
-  onSelect: (ChartPeriodFilter) -> Unit,
+  payDays: List<Int>,
+  selectedDay: Int?,
+  onSelect: (Int?) -> Unit,
 ) {
+  val options: List<Pair<Int?, String>> = listOf(null to "Mes") + payDays.map { it to "Día $it" }
+
   Surface(
     shape = MaterialTheme.shapes.medium,
     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
@@ -123,8 +128,8 @@ private fun ChartPeriodSegmentedBar(
         .padding(4.dp),
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      ChartPeriodFilter.entries.forEach { filter ->
-        val isSelected = filter == selected
+      options.forEach { (dayVal, label) ->
+        val isSelected = dayVal == selectedDay
         val bg by animateColorAsState(
           targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
           label = "chart_filter_bg",
@@ -138,17 +143,19 @@ private fun ChartPeriodSegmentedBar(
             .weight(1f)
             .clip(MaterialTheme.shapes.small)
             .background(bg)
-            .clickable { onSelect(filter) }
+            .clickable { onSelect(dayVal) }
             .minimumInteractiveComponentSize()
-            .padding(vertical = 10.dp)
-            .testTag("chart_filter_${filter.name.lowercase()}"),
+            .padding(vertical = 10.dp, horizontal = 4.dp)
+            .testTag("chart_filter_${dayVal?.toString() ?: "month"}"),
           contentAlignment = Alignment.Center,
         ) {
           Text(
-            text = filter.label,
+            text = label,
             style = MaterialTheme.typography.titleSmall,
             color = fg,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
       }
@@ -158,17 +165,17 @@ private fun ChartPeriodSegmentedBar(
 
 @Composable
 private fun CategoryExpenseChartCard(
-  periodFilter: ChartPeriodFilter,
+  selectedDayFilter: Int?,
   selectedMonth: Int,
   totalGastos: Long,
   breakdown: List<CategoryBreakdownItem>,
 ) {
   val nonZero = breakdown.filter { it.totalCop > 0L }
   val maxAmount = (nonZero.maxOfOrNull { it.totalCop } ?: 1L).coerceAtLeast(1L)
-  val scopeTitle = when (periodFilter) {
-    ChartPeriodFilter.MONTH -> "Gastos por categoría (${monthNameEs(selectedMonth)})"
-    ChartPeriodFilter.DAY_1 -> "Gastos por categoría (Día 1)"
-    ChartPeriodFilter.DAY_15 -> "Gastos por categoría (Día 15)"
+  val scopeTitle = if (selectedDayFilter == null) {
+    "Gastos por categoría (${monthNameEs(selectedMonth)})"
+  } else {
+    "Gastos por categoría (Día $selectedDayFilter)"
   }
 
   Surface(
@@ -222,7 +229,6 @@ private fun CategoryExpenseChartCard(
           )
         }
       } else {
-        // Vertical overview bar chart on Canvas using exact category colors
         val trackColor = MaterialTheme.colorScheme.surfaceVariant
         Canvas(
           modifier = Modifier
@@ -244,24 +250,21 @@ private fun CategoryExpenseChartCard(
             } else 0f
             val paidHeight = totalHeight * paidRatio
 
-            // Background full track
             drawRoundRect(
               color = trackColor,
               topLeft = Offset(left, 0f),
               size = Size(barWidth, chartBottom),
               cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
             )
-            // Allocated category bar (light tint)
             drawRoundRect(
-              color = item.category.color.copy(alpha = 0.32f),
+              color = item.color.copy(alpha = 0.32f),
               topLeft = Offset(left, chartBottom - totalHeight),
               size = Size(barWidth, totalHeight),
               cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
             )
-            // Paid portion (solid exact category color)
             if (paidHeight > 0f) {
               drawRoundRect(
-                color = item.category.color,
+                color = item.color,
                 topLeft = Offset(left, chartBottom - paidHeight),
                 size = Size(barWidth, paidHeight),
                 cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
@@ -270,11 +273,10 @@ private fun CategoryExpenseChartCard(
           }
         }
 
-        // Compact X-axis labels aligned below bars
         Row(modifier = Modifier.fillMaxWidth()) {
           nonZero.forEach { item ->
             Text(
-              text = item.category.label.split(" ").first(),
+              text = item.name.split(" ").firstOrNull().orEmpty(),
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               textAlign = TextAlign.Center,
@@ -285,7 +287,6 @@ private fun CategoryExpenseChartCard(
           }
         }
 
-        // Detailed category legend + horizontal breakdown
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           breakdown.forEach { item ->
             val share = if (totalGastos > 0L) {
@@ -324,10 +325,10 @@ private fun CategoryBreakdownRow(
           modifier = Modifier
             .size(10.dp)
             .clip(CircleShape)
-            .background(item.category.color),
+            .background(item.color),
         )
         Text(
-          text = item.category.label,
+          text = item.name,
           style = MaterialTheme.typography.bodySmall,
           fontWeight = FontWeight.SemiBold,
           color = MaterialTheme.colorScheme.onSurface,
@@ -354,14 +355,14 @@ private fun CategoryBreakdownRow(
         val totalFraction = (item.totalCop.toFloat() / maxAmount.toFloat()).coerceIn(0.03f, 1f)
         val totalW = size.width * totalFraction
         drawRoundRect(
-          color = item.category.color.copy(alpha = 0.35f),
+          color = item.color.copy(alpha = 0.35f),
           size = Size(totalW, size.height),
           cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
         )
         val paidFraction = (item.paidCop.toFloat() / item.totalCop.toFloat()).coerceIn(0f, 1f)
         if (paidFraction > 0f) {
           drawRoundRect(
-            color = item.category.color,
+            color = item.color,
             size = Size(totalW * paidFraction, size.height),
             cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
           )
@@ -415,7 +416,6 @@ private fun AnnualComparisonChartCard(
         )
       }
 
-      // Legend
       Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -424,7 +424,6 @@ private fun AnnualComparisonChartCard(
         LegendDot(color = expenseBarColor, label = "Gastos: ${formatCop(totalGastosAnual)}")
       }
 
-      // 12-Month Grouped Bar Chart Canvas
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Bottom,
@@ -450,7 +449,6 @@ private fun AnnualComparisonChartCard(
             val h = size.height
             val w = size.width
 
-            // Horizontal reference lines
             listOf(0f, h * 0.5f, h).forEach { y ->
               drawLine(
                 color = gridColor,
@@ -507,7 +505,7 @@ private fun AnnualComparisonChartCard(
             annualItems.forEach { item ->
               val isCurrent = item.month == selectedMonth
               Text(
-                text = item.shortName.take(1) + item.shortName.drop(1).take(2),
+                text = item.shortName.take(3),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                 color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,

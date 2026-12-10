@@ -2,8 +2,10 @@ package com.example.data
 
 import android.content.Context
 import com.example.R
-import com.example.model.FinanceCategory
+import com.example.model.CustomCategory
+import com.example.model.DEFAULT_CATEGORY_SEEDS
 import com.example.model.FinanceEntry
+import com.example.model.Household
 import com.example.model.MovementType
 import com.example.model.RecurringTemplate
 import com.google.firebase.Firebase
@@ -32,25 +34,88 @@ class FinanceRepository(
     )
   )
 
-  private fun requireUserId(): String =
-    auth.currentUser?.uid
-      ?: throw IllegalStateException("Debes iniciar sesión con Google antes de guardar cambios.")
+  private fun requireUser(): Pair<String, String> {
+    val user = auth.currentUser
+      ?: throw IllegalStateException("Debes iniciar sesión con Google primero.")
+    val email = user.email?.trim()?.lowercase()
+      ?: throw IllegalStateException("La cuenta de Google no tiene un correo verificado.")
+    return user.uid to email
+  }
 
-  private fun entriesCollection(userId: String) =
-    db.collection("users").document(userId).collection("entries")
+  private fun householdsCol() = db.collection("households")
+  private fun householdDoc(householdId: String) = householdsCol().document(householdId)
+  private fun categoriesCol(householdId: String) = householdDoc(householdId).collection("categories")
+  private fun entriesCol(householdId: String) = householdDoc(householdId).collection("entries")
+  private fun templatesCol(householdId: String) = householdDoc(householdId).collection("templates")
 
-  private fun templatesCollection(userId: String) =
-    db.collection("users").document(userId).collection("templates")
-
-  fun observeEntries(userId: String): Flow<List<FinanceEntry>> = flow {
-    val uid = requireUserId()
-    check(uid == userId) { "La sesión activa cambió; se cancela la consulta." }
-    val path = "users/$uid/entries"
+  fun observeAccessibleHouseholds(userEmail: String): Flow<List<Household>> = flow {
+    val (uid, email) = requireUser()
+    val cleanEmail = userEmail.trim().lowercase()
+    check(email == cleanEmail) { "La sesión cambió." }
     emitAll(
-      entriesCollection(uid)
+      householdsCol()
+        .whereArrayContains("memberEmails", cleanEmail)
         .snapshots()
-        .map { snapshot ->
-          snapshot.toObjects(
+        .map { snap ->
+          snap.toObjects(
+            Household::class.java,
+            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+          ).sortedByDescending { it.ownerId == uid }
+        }
+        .catch { error ->
+          val firestoreError = generateSequence(error) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()
+          if (firestoreError == null && error is CancellationException) throw error
+          val exceptionToLog = firestoreError ?: (error as? Exception)
+          if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+            handleFirestoreError(exceptionToLog, OperationType.LIST, "households")
+          }
+          throw error
+        }
+    )
+  }
+
+  fun observeCategories(householdId: String, userEmail: String): Flow<List<CustomCategory>> = flow {
+    val (uid, email) = requireUser()
+    val cleanEmail = userEmail.trim().lowercase()
+    check(email == cleanEmail) { "La sesión cambió." }
+    val path = "households/$householdId/categories"
+    emitAll(
+      categoriesCol(householdId)
+        .whereArrayContains("memberEmails", cleanEmail)
+        .snapshots()
+        .map { snap ->
+          snap.toObjects(
+            CustomCategory::class.java,
+            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+          ).sortedBy { it.name.lowercase() }
+        }
+        .catch { error ->
+          val firestoreError = generateSequence(error) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()
+          if (firestoreError == null && error is CancellationException) throw error
+          val exceptionToLog = firestoreError ?: (error as? Exception)
+          if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+            handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+          }
+          throw error
+        }
+    )
+  }
+
+  fun observeEntries(householdId: String, userEmail: String): Flow<List<FinanceEntry>> = flow {
+    val (uid, email) = requireUser()
+    val cleanEmail = userEmail.trim().lowercase()
+    check(email == cleanEmail) { "La sesión cambió." }
+    val path = "households/$householdId/entries"
+    emitAll(
+      entriesCol(householdId)
+        .whereArrayContains("memberEmails", cleanEmail)
+        .snapshots()
+        .map { snap ->
+          snap.toObjects(
             FinanceEntry::class.java,
             DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
           )
@@ -69,15 +134,17 @@ class FinanceRepository(
     )
   }
 
-  fun observeTemplates(userId: String): Flow<List<RecurringTemplate>> = flow {
-    val uid = requireUserId()
-    check(uid == userId) { "La sesión activa cambió; se cancela la consulta." }
-    val path = "users/$uid/templates"
+  fun observeTemplates(householdId: String, userEmail: String): Flow<List<RecurringTemplate>> = flow {
+    val (uid, email) = requireUser()
+    val cleanEmail = userEmail.trim().lowercase()
+    check(email == cleanEmail) { "La sesión cambió." }
+    val path = "households/$householdId/templates"
     emitAll(
-      templatesCollection(uid)
+      templatesCol(householdId)
+        .whereArrayContains("memberEmails", cleanEmail)
         .snapshots()
-        .map { snapshot ->
-          snapshot.toObjects(
+        .map { snap ->
+          snap.toObjects(
             RecurringTemplate::class.java,
             DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
           )
@@ -96,105 +163,298 @@ class FinanceRepository(
     )
   }
 
-  suspend fun ensureInitialSampleData(userId: String, year: Int, month: Int): Result<Boolean> {
-    val userPath = "users/$userId"
+  suspend fun ensurePersonalHouseholdAndDefaults(year: Int, month: Int): Result<String> {
     return try {
-      val uid = requireUserId()
-      check(uid == userId) { "La sesión activa cambió." }
+      val (uid, email) = requireUser()
+      val hhRef = householdDoc(uid)
+      val snap = hhRef.get().await()
 
-      val userDocRef = db.collection("users").document(uid)
-      val userSnap = userDocRef.get().await()
-      if (userSnap.exists()) {
-        return Result.success(false)
-      }
-
-      val batch = db.batch()
-      batch.set(
-        userDocRef,
-        mapOf(
-          "userId" to uid,
-          "initialized" to true,
-          "createdAt" to FieldValue.serverTimestamp(),
-          "updatedAt" to FieldValue.serverTimestamp(),
-        ),
-      )
-
-      val samples = buildSampleSeedItems()
-      samples.forEach { sample ->
-        val tplRef = templatesCollection(uid).document()
-        batch.set(
-          tplRef,
+      if (!snap.exists()) {
+        // Step 1: Create personal household doc first so subcollection security rules can evaluate get(household)
+        hhRef.set(
           mapOf(
-            "userId" to uid,
-            "concept" to sample.concept,
-            "amountCop" to sample.amountCop,
-            "type" to sample.type.name,
-            "category" to sample.category.name,
-            "payDay" to sample.payDay,
-            "notes" to sample.notes,
-            "active" to true,
+            "ownerId" to uid,
+            "ownerEmail" to email,
+            "name" to "Mi Nido Financiero",
+            "memberUids" to listOf(uid),
+            "memberEmails" to listOf(email),
+            "payDaysCount" to 2L,
+            "payDays" to listOf(1L, 15L),
+            "initialized" to true,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp(),
-          ),
+          )
+        ).await()
+
+        // Step 2: Seed default categories + initial starter movements
+        val batch = db.batch()
+        val categoryIds = mutableMapOf<String, String>()
+        DEFAULT_CATEGORY_SEEDS.forEach { seed ->
+          val catRef = categoriesCol(uid).document()
+          categoryIds[seed.name] = catRef.id
+          batch.set(
+            catRef,
+            mapOf(
+              "householdId" to uid,
+              "memberEmails" to listOf(email),
+              "name" to seed.name,
+              "colorHex" to seed.colorHex,
+              "type" to seed.type.name,
+              "createdAt" to FieldValue.serverTimestamp(),
+              "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+          )
+        }
+
+        val starters = listOf(
+          Triple("Ingreso Quincena 1", 3_400_000L, Triple(MovementType.INGRESO, "Ingresos", 1L)),
+          Triple("Arriendo / Vivienda", 1_450_000L, Triple(MovementType.GASTO, "Casa", 1L)),
+          Triple("Mercado Principal", 650_000L, Triple(MovementType.GASTO, "Mercado", 1L)),
+          Triple("Fondo de Emergencia", 350_000L, Triple(MovementType.GASTO, "Ahorro", 1L)),
+          Triple("Ingreso Quincena 2", 3_400_000L, Triple(MovementType.INGRESO, "Ingresos", 15L)),
+          Triple("Tarjeta de Crédito", 590_000L, Triple(MovementType.GASTO, "Crédito", 15L)),
+          Triple("Servicios Públicos", 340_000L, Triple(MovementType.GASTO, "Casa", 15L)),
         )
 
-        val entryRef = entriesCollection(uid).document()
-        batch.set(
-          entryRef,
-          mapOf(
-            "userId" to uid,
-            "concept" to sample.concept,
-            "amountCop" to sample.amountCop,
-            "type" to sample.type.name,
-            "category" to sample.category.name,
-            "payDay" to sample.payDay,
-            "year" to year.toLong(),
-            "month" to month.toLong(),
-            "completed" to sample.completedInitially,
-            "recurring" to true,
-            "notes" to sample.notes,
-            "templateId" to tplRef.id,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "updatedAt" to FieldValue.serverTimestamp(),
-          ),
-        )
+        starters.forEach { (concept, amount, meta) ->
+          val (type, catName, payDay) = meta
+          val catSeed = DEFAULT_CATEGORY_SEEDS.first { it.name == catName }
+          val catId = categoryIds[catName] ?: "default"
+          val tplRef = templatesCol(uid).document()
+          batch.set(
+            tplRef,
+            mapOf(
+              "householdId" to uid,
+              "memberEmails" to listOf(email),
+              "concept" to concept,
+              "amountCop" to amount,
+              "type" to type.name,
+              "categoryId" to catId,
+              "categoryName" to catSeed.name,
+              "categoryColorHex" to catSeed.colorHex,
+              "payDay" to payDay,
+              "notes" to "",
+              "active" to true,
+              "createdAt" to FieldValue.serverTimestamp(),
+              "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+          )
+
+          val entryRef = entriesCol(uid).document()
+          batch.set(
+            entryRef,
+            mapOf(
+              "householdId" to uid,
+              "memberEmails" to listOf(email),
+              "createdByUid" to uid,
+              "concept" to concept,
+              "amountCop" to amount,
+              "type" to type.name,
+              "categoryId" to catId,
+              "categoryName" to catSeed.name,
+              "categoryColorHex" to catSeed.colorHex,
+              "payDay" to payDay,
+              "year" to year.toLong(),
+              "month" to month.toLong(),
+              "completed" to false,
+              "recurring" to true,
+              "notes" to "",
+              "templateId" to tplRef.id,
+              "createdAt" to FieldValue.serverTimestamp(),
+              "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+          )
+        }
+
+        batch.commit().await()
       }
-
-      batch.commit().await()
-      Result.success(true)
+      Result.success(uid)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
-      handleFirestoreError(e, OperationType.WRITE, userPath)
+      handleFirestoreError(e, OperationType.WRITE, "households")
+      Result.failure(e)
+    }
+  }
+
+  suspend fun createCategory(
+    household: Household,
+    name: String,
+    colorHex: String,
+    type: MovementType,
+  ): Result<Unit> {
+    val cleanName = name.trim()
+    val cleanHex = colorHex.trim().uppercase()
+    val path = "households/${household.id}/categories"
+    return try {
+      requireUser()
+      require(cleanName.length in 1..40) { "El nombre debe tener entre 1 y 40 caracteres." }
+      require(Regex("^#[0-9A-F]{6}$").matches(cleanHex)) { "Color hexadecimal inválido." }
+
+      val docRef = categoriesCol(household.id).document()
+      docRef.set(
+        mapOf(
+          "householdId" to household.id,
+          "memberEmails" to household.memberEmails,
+          "name" to cleanName,
+          "colorHex" to cleanHex,
+          "type" to type.name,
+          "createdAt" to FieldValue.serverTimestamp(),
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+      ).await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.CREATE, path)
+      Result.failure(e)
+    }
+  }
+
+  suspend fun deleteCategory(householdId: String, categoryId: String): Result<Unit> {
+    val path = "households/$householdId/categories/$categoryId"
+    return try {
+      requireUser()
+      require(categoryId.isNotBlank()) { "Categoría inválida." }
+      categoriesCol(householdId).document(categoryId).delete().await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.DELETE, path)
+      Result.failure(e)
+    }
+  }
+
+  suspend fun updatePayDays(
+    householdId: String,
+    payDaysCount: Int,
+    payDays: List<Int>,
+  ): Result<Unit> {
+    val path = "households/$householdId"
+    return try {
+      requireUser()
+      require(payDaysCount in listOf(1, 2, 4)) { "Elige 1, 2 o 4 días de pago al mes." }
+      val distinctDays = payDays.distinct().sorted()
+      require(distinctDays.size == payDaysCount) { "Selecciona $payDaysCount días diferentes del mes." }
+      require(distinctDays.all { it in 1..31 }) { "Cada día debe estar entre 1 y 31." }
+
+      householdDoc(householdId).update(
+        mapOf(
+          "payDaysCount" to payDaysCount.toLong(),
+          "payDays" to distinctDays.map { it.toLong() },
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+      ).await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.UPDATE, path)
+      Result.failure(e)
+    }
+  }
+
+  suspend fun updateHouseholdName(householdId: String, newName: String): Result<Unit> {
+    val clean = newName.trim()
+    val path = "households/$householdId"
+    return try {
+      requireUser()
+      require(clean.length in 1..60) { "Nombre inválido." }
+      householdDoc(householdId).update(
+        mapOf(
+          "name" to clean,
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+      ).await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.UPDATE, path)
+      Result.failure(e)
+    }
+  }
+
+  suspend fun updateCollaborators(
+    household: Household,
+    updatedEmails: List<String>,
+  ): Result<Unit> {
+    val path = "households/${household.id}"
+    return try {
+      val (uid, email) = requireUser()
+      check(household.ownerId == uid) { "Solo el propietario puede administrar los correos compartidos." }
+
+      val normalized = (listOf(household.ownerEmail.lowercase()) + updatedEmails.map { it.trim().lowercase() })
+        .filter { it.isNotBlank() && it.contains("@") }
+        .distinct()
+      require(normalized.size in 1..10) { "Puedes compartir con hasta 9 correos adicionales." }
+
+      // Fetch current subcollection docs so historical items also reflect the updated memberEmails
+      val catsSnap = categoriesCol(household.id).whereArrayContains("memberEmails", email).get().await()
+      val entriesSnap = entriesCol(household.id).whereArrayContains("memberEmails", email).get().await()
+      val tplsSnap = templatesCol(household.id).whereArrayContains("memberEmails", email).get().await()
+
+      val allRefs = buildList {
+        catsSnap.documents.forEach { add(it.reference) }
+        entriesSnap.documents.forEach { add(it.reference) }
+        tplsSnap.documents.forEach { add(it.reference) }
+      }
+
+      householdDoc(household.id).update(
+        mapOf(
+          "memberEmails" to normalized,
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+      ).await()
+
+      allRefs.chunked(400).forEach { chunk ->
+        val batch = db.batch()
+        chunk.forEach { ref ->
+          batch.update(
+            ref,
+            mapOf(
+              "memberEmails" to normalized,
+              "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+          )
+        }
+        batch.commit().await()
+      }
+
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.UPDATE, path)
       Result.failure(e)
     }
   }
 
   suspend fun saveEntry(
-    userId: String,
+    household: Household,
     existingEntry: FinanceEntry?,
     concept: String,
     amountCop: Long,
     type: MovementType,
-    category: FinanceCategory,
-    payDay: Long,
+    category: CustomCategory,
+    payDay: Int,
     year: Int,
     month: Int,
     recurring: Boolean,
     notes: String,
-    syncTemplate: Boolean = true,
+    syncTemplate: Boolean,
   ): Result<Unit> {
     val cleanConcept = concept.trim()
     val cleanNotes = notes.trim()
-    val effectiveCategory = if (type == MovementType.INGRESO) FinanceCategory.INGRESOS else category
-    var targetPath = "users/$userId/entries"
+    var targetPath = "households/${household.id}/entries"
 
     return try {
-      val uid = requireUserId()
-      check(uid == userId) { "La sesión activa cambió." }
+      val (uid, _) = requireUser()
       require(cleanConcept.length in 1..80) { "El concepto debe tener entre 1 y 80 caracteres." }
       require(amountCop in 1L..100_000_000_000L) { "El monto debe ser mayor a $0." }
-      require(payDay in listOf(1L, 15L, 30L)) { "El día de pago debe ser 1, 15 o 30." }
+      require(payDay in 1..31) { "El día de pago debe estar entre 1 y 31." }
       require(year in 2000..2100 && month in 1..12) { "Período inválido." }
       require(cleanNotes.length <= 300) { "Las notas no pueden superar 300 caracteres." }
 
@@ -202,17 +462,20 @@ class FinanceRepository(
       var linkedTemplateId = existingEntry?.templateId ?: ""
 
       if (recurring && linkedTemplateId.isBlank()) {
-        val tplRef = templatesCollection(uid).document()
+        val tplRef = templatesCol(household.id).document()
         linkedTemplateId = tplRef.id
         batch.set(
           tplRef,
           mapOf(
-            "userId" to uid,
+            "householdId" to household.id,
+            "memberEmails" to household.memberEmails,
             "concept" to cleanConcept,
             "amountCop" to amountCop,
             "type" to type.name,
-            "category" to effectiveCategory.name,
-            "payDay" to payDay,
+            "categoryId" to category.id.ifBlank { "custom" },
+            "categoryName" to category.name,
+            "categoryColorHex" to category.colorHex,
+            "payDay" to payDay.toLong(),
             "notes" to cleanNotes,
             "active" to true,
             "createdAt" to FieldValue.serverTimestamp(),
@@ -220,7 +483,7 @@ class FinanceRepository(
           ),
         )
       } else if (recurring && syncTemplate && linkedTemplateId.isNotBlank()) {
-        val tplRef = templatesCollection(uid).document(linkedTemplateId)
+        val tplRef = templatesCol(household.id).document(linkedTemplateId)
         val tplSnap = tplRef.get().await()
         if (tplSnap.exists()) {
           batch.update(
@@ -229,8 +492,10 @@ class FinanceRepository(
               "concept" to cleanConcept,
               "amountCop" to amountCop,
               "type" to type.name,
-              "category" to effectiveCategory.name,
-              "payDay" to payDay,
+              "categoryId" to category.id.ifBlank { "custom" },
+              "categoryName" to category.name,
+              "categoryColorHex" to category.colorHex,
+              "payDay" to payDay.toLong(),
               "notes" to cleanNotes,
               "active" to true,
               "updatedAt" to FieldValue.serverTimestamp(),
@@ -240,17 +505,21 @@ class FinanceRepository(
       }
 
       if (existingEntry == null) {
-        val docRef = entriesCollection(uid).document()
+        val docRef = entriesCol(household.id).document()
         targetPath = docRef.path
         batch.set(
           docRef,
           mapOf(
-            "userId" to uid,
+            "householdId" to household.id,
+            "memberEmails" to household.memberEmails,
+            "createdByUid" to uid,
             "concept" to cleanConcept,
             "amountCop" to amountCop,
             "type" to type.name,
-            "category" to effectiveCategory.name,
-            "payDay" to payDay,
+            "categoryId" to category.id.ifBlank { "custom" },
+            "categoryName" to category.name,
+            "categoryColorHex" to category.colorHex,
+            "payDay" to payDay.toLong(),
             "year" to year.toLong(),
             "month" to month.toLong(),
             "completed" to false,
@@ -262,8 +531,8 @@ class FinanceRepository(
           ),
         )
       } else {
-        require(existingEntry.id.isNotBlank()) { "Identificador del movimiento vacío." }
-        val docRef = entriesCollection(uid).document(existingEntry.id)
+        require(existingEntry.id.isNotBlank()) { "ID inválido." }
+        val docRef = entriesCol(household.id).document(existingEntry.id)
         targetPath = docRef.path
         batch.update(
           docRef,
@@ -271,8 +540,10 @@ class FinanceRepository(
             "concept" to cleanConcept,
             "amountCop" to amountCop,
             "type" to type.name,
-            "category" to effectiveCategory.name,
-            "payDay" to payDay,
+            "categoryId" to category.id.ifBlank { "custom" },
+            "categoryName" to category.name,
+            "categoryColorHex" to category.colorHex,
+            "payDay" to payDay.toLong(),
             "recurring" to recurring,
             "notes" to cleanNotes,
             "templateId" to linkedTemplateId,
@@ -296,62 +567,54 @@ class FinanceRepository(
   }
 
   suspend fun toggleEntryCompleted(
-    userId: String,
+    householdId: String,
     entryId: String,
     completed: Boolean,
   ): Result<Unit> {
-    val docPath = "users/$userId/entries/$entryId"
+    val path = "households/$householdId/entries/$entryId"
     return try {
-      val uid = requireUserId()
-      check(uid == userId) { "La sesión activa cambió." }
+      requireUser()
       require(entryId.isNotBlank()) { "ID inválido." }
-      entriesCollection(uid)
-        .document(entryId)
-        .update(
-          mapOf(
-            "completed" to completed,
-            "updatedAt" to FieldValue.serverTimestamp(),
-          )
+      entriesCol(householdId).document(entryId).update(
+        mapOf(
+          "completed" to completed,
+          "updatedAt" to FieldValue.serverTimestamp(),
         )
-        .await()
+      ).await()
       Result.success(Unit)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
-      handleFirestoreError(e, OperationType.UPDATE, docPath)
+      handleFirestoreError(e, OperationType.UPDATE, path)
       Result.failure(e)
     }
   }
 
-  suspend fun deleteEntry(userId: String, entryId: String): Result<Unit> {
-    val docPath = "users/$userId/entries/$entryId"
+  suspend fun deleteEntry(householdId: String, entryId: String): Result<Unit> {
+    val path = "households/$householdId/entries/$entryId"
     return try {
-      val uid = requireUserId()
-      check(uid == userId) { "La sesión activa cambió." }
+      requireUser()
       require(entryId.isNotBlank()) { "ID inválido." }
-      entriesCollection(uid).document(entryId).delete().await()
+      entriesCol(householdId).document(entryId).delete().await()
       Result.success(Unit)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
-      handleFirestoreError(e, OperationType.DELETE, docPath)
+      handleFirestoreError(e, OperationType.DELETE, path)
       Result.failure(e)
     }
   }
 
   suspend fun generateRecurringForMonth(
-    userId: String,
+    household: Household,
     year: Int,
     month: Int,
     templates: List<RecurringTemplate>,
     existingEntriesInMonth: List<FinanceEntry>,
   ): Result<Int> {
-    val path = "users/$userId/entries"
+    val path = "households/${household.id}/entries"
     return try {
-      val uid = requireUserId()
-      check(uid == userId) { "La sesión activa cambió." }
-      require(year in 2000..2100 && month in 1..12) { "Período inválido." }
-
+      val (uid, _) = requireUser()
       val existingTemplateIds = existingEntriesInMonth.mapNotNull {
         it.templateId.takeIf(String::isNotBlank)
       }.toSet()
@@ -365,22 +628,24 @@ class FinanceRepository(
           "${tpl.concept.lowercase()}|${tpl.payDay}" !in existingKeys
       }
 
-      if (toCreate.isEmpty()) {
-        return Result.success(0)
-      }
+      if (toCreate.isEmpty()) return Result.success(0)
 
       toCreate.chunked(400).forEach { chunk ->
         val batch = db.batch()
         chunk.forEach { tpl ->
-          val docRef = entriesCollection(uid).document()
+          val docRef = entriesCol(household.id).document()
           batch.set(
             docRef,
             mapOf(
-              "userId" to uid,
+              "householdId" to household.id,
+              "memberEmails" to household.memberEmails,
+              "createdByUid" to uid,
               "concept" to tpl.concept,
               "amountCop" to tpl.amountCop,
               "type" to tpl.type,
-              "category" to tpl.category,
+              "categoryId" to tpl.categoryId,
+              "categoryName" to tpl.categoryName,
+              "categoryColorHex" to tpl.categoryColorHex,
               "payDay" to tpl.payDay,
               "year" to year.toLong(),
               "month" to month.toLong(),
@@ -406,18 +671,17 @@ class FinanceRepository(
   }
 
   suspend fun clearEntriesForMonth(
-    userId: String,
+    householdId: String,
     entriesInMonth: List<FinanceEntry>,
   ): Result<Unit> {
-    val path = "users/$userId/entries"
+    val path = "households/$householdId/entries"
     return try {
-      val uid = requireUserId()
-      check(uid == userId) { "La sesión activa cambió." }
+      requireUser()
       entriesInMonth.chunked(400).forEach { chunk ->
         val batch = db.batch()
         chunk.forEach { entry ->
           if (entry.id.isNotBlank()) {
-            batch.delete(entriesCollection(uid).document(entry.id))
+            batch.delete(entriesCol(householdId).document(entry.id))
           }
         }
         batch.commit().await()
@@ -431,25 +695,31 @@ class FinanceRepository(
     }
   }
 
-  suspend fun clearAllEntriesAndTemplates(
-    userId: String,
-    entries: List<FinanceEntry>,
-    templates: List<RecurringTemplate>,
+  suspend fun toggleTemplateActive(
+    householdId: String,
+    templateId: String,
+    active: Boolean,
   ): Result<Unit> {
-    val path = "users/$userId"
+    val path = "households/$householdId/templates/$templateId"
     return try {
-      val uid = requireUserId()
-      check(uid == userId) { "La sesión activa cambió." }
+      requireUser()
+      templatesCol(householdId).document(templateId).update(
+        mapOf("active" to active, "updatedAt" to FieldValue.serverTimestamp())
+      ).await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.UPDATE, path)
+      Result.failure(e)
+    }
+  }
 
-      val refs = buildList {
-        entries.filter { it.id.isNotBlank() }.forEach { add(entriesCollection(uid).document(it.id)) }
-        templates.filter { it.id.isNotBlank() }.forEach { add(templatesCollection(uid).document(it.id)) }
-      }
-      refs.chunked(400).forEach { chunk ->
-        val batch = db.batch()
-        chunk.forEach { batch.delete(it) }
-        batch.commit().await()
-      }
+  suspend fun deleteTemplate(householdId: String, templateId: String): Result<Unit> {
+    val path = "households/$householdId/templates/$templateId"
+    return try {
+      requireUser()
+      templatesCol(householdId).document(templateId).delete().await()
       Result.success(Unit)
     } catch (e: CancellationException) {
       throw e
@@ -458,237 +728,4 @@ class FinanceRepository(
       Result.failure(e)
     }
   }
-
-  suspend fun reloadSampleTemplateData(
-    userId: String,
-    year: Int,
-    month: Int,
-    currentEntries: List<FinanceEntry>,
-    currentTemplates: List<RecurringTemplate>,
-  ): Result<Unit> {
-    val path = "users/$userId"
-    return try {
-      val uid = requireUserId()
-      check(uid == userId) { "La sesión activa cambió." }
-
-      clearAllEntriesAndTemplates(uid, currentEntries, currentTemplates).getOrThrow()
-
-      val batch = db.batch()
-      val samples = buildSampleSeedItems()
-      samples.forEach { sample ->
-        val tplRef = templatesCollection(uid).document()
-        batch.set(
-          tplRef,
-          mapOf(
-            "userId" to uid,
-            "concept" to sample.concept,
-            "amountCop" to sample.amountCop,
-            "type" to sample.type.name,
-            "category" to sample.category.name,
-            "payDay" to sample.payDay,
-            "notes" to sample.notes,
-            "active" to true,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "updatedAt" to FieldValue.serverTimestamp(),
-          ),
-        )
-
-        val entryRef = entriesCollection(uid).document()
-        batch.set(
-          entryRef,
-          mapOf(
-            "userId" to uid,
-            "concept" to sample.concept,
-            "amountCop" to sample.amountCop,
-            "type" to sample.type.name,
-            "category" to sample.category.name,
-            "payDay" to sample.payDay,
-            "year" to year.toLong(),
-            "month" to month.toLong(),
-            "completed" to sample.completedInitially,
-            "recurring" to true,
-            "notes" to sample.notes,
-            "templateId" to tplRef.id,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "updatedAt" to FieldValue.serverTimestamp(),
-          ),
-        )
-      }
-      batch.commit().await()
-      Result.success(Unit)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      handleFirestoreError(e, OperationType.WRITE, path)
-      Result.failure(e)
-    }
-  }
-
-  suspend fun toggleTemplateActive(
-    userId: String,
-    templateId: String,
-    active: Boolean,
-  ): Result<Unit> {
-    val docPath = "users/$userId/templates/$templateId"
-    return try {
-      val uid = requireUserId()
-      check(uid == userId) { "La sesión activa cambió." }
-      require(templateId.isNotBlank()) { "ID inválido." }
-      templatesCollection(uid)
-        .document(templateId)
-        .update(
-          mapOf(
-            "active" to active,
-            "updatedAt" to FieldValue.serverTimestamp(),
-          )
-        )
-        .await()
-      Result.success(Unit)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      handleFirestoreError(e, OperationType.UPDATE, docPath)
-      Result.failure(e)
-    }
-  }
-
-  suspend fun deleteTemplate(userId: String, templateId: String): Result<Unit> {
-    val docPath = "users/$userId/templates/$templateId"
-    return try {
-      val uid = requireUserId()
-      check(uid == userId) { "La sesión activa cambió." }
-      require(templateId.isNotBlank()) { "ID inválido." }
-      templatesCollection(uid).document(templateId).delete().await()
-      Result.success(Unit)
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: Exception) {
-      handleFirestoreError(e, OperationType.DELETE, docPath)
-      Result.failure(e)
-    }
-  }
-
-  private data class SampleSeedItem(
-    val concept: String,
-    val amountCop: Long,
-    val type: MovementType,
-    val category: FinanceCategory,
-    val payDay: Long,
-    val notes: String,
-    val completedInitially: Boolean,
-  )
-
-  private fun buildSampleSeedItems(): List<SampleSeedItem> = listOf(
-    // Pago Día 1
-    SampleSeedItem(
-      concept = "Ingreso Quincena 1 (Hogar)",
-      amountCop = 3_400_000L,
-      type = MovementType.INGRESO,
-      category = FinanceCategory.INGRESOS,
-      payDay = 1L,
-      notes = "Nómina principal inicio de mes",
-      completedInitially = true,
-    ),
-    SampleSeedItem(
-      concept = "Arriendo / Cuota Vivienda",
-      amountCop = 1_450_000L,
-      type = MovementType.GASTO,
-      category = FinanceCategory.CASA,
-      payDay = 1L,
-      notes = "Transferencia fija mensual",
-      completedInitially = true,
-    ),
-    SampleSeedItem(
-      concept = "Mercado Principal",
-      amountCop = 650_000L,
-      type = MovementType.GASTO,
-      category = FinanceCategory.MERCADO,
-      payDay = 1L,
-      notes = "Canasta familiar y despensa",
-      completedInitially = false,
-    ),
-    SampleSeedItem(
-      concept = "Fondo de Emergencia",
-      amountCop = 350_000L,
-      type = MovementType.GASTO,
-      category = FinanceCategory.AHORRO,
-      payDay = 1L,
-      notes = "Cuenta de ahorro programado",
-      completedInitially = false,
-    ),
-    SampleSeedItem(
-      concept = "Cuota Crédito Bancario",
-      amountCop = 480_000L,
-      type = MovementType.GASTO,
-      category = FinanceCategory.CREDITO,
-      payDay = 1L,
-      notes = "Cuota fija mensual",
-      completedInitially = false,
-    ),
-
-    // Pago Día 15 (includes day 15 and day 30 grouped cleanly in Día 15)
-    SampleSeedItem(
-      concept = "Ingreso Quincena 2 (Hogar)",
-      amountCop = 3_400_000L,
-      type = MovementType.INGRESO,
-      category = FinanceCategory.INGRESOS,
-      payDay = 15L,
-      notes = "Nómina segunda quincena",
-      completedInitially = false,
-    ),
-    SampleSeedItem(
-      concept = "Tarjeta de Crédito (Variable)",
-      amountCop = 590_000L,
-      type = MovementType.GASTO,
-      category = FinanceCategory.CREDITO,
-      payDay = 15L,
-      notes = "Ajustar valor según extracto del mes",
-      completedInitially = false,
-    ),
-    SampleSeedItem(
-      concept = "Servicios Públicos e Internet",
-      amountCop = 340_000L,
-      type = MovementType.GASTO,
-      category = FinanceCategory.CASA,
-      payDay = 15L,
-      notes = "Energía, agua, gas y fibra",
-      completedInitially = false,
-    ),
-    SampleSeedItem(
-      concept = "Reposición Mercado Fresco",
-      amountCop = 280_000L,
-      type = MovementType.GASTO,
-      category = FinanceCategory.MERCADO,
-      payDay = 15L,
-      notes = "Frutas, verduras y proteínas",
-      completedInitially = false,
-    ),
-    SampleSeedItem(
-      concept = "Abono Extra a Capital",
-      amountCop = 400_000L,
-      type = MovementType.GASTO,
-      category = FinanceCategory.ABONOS_CAPITAL,
-      payDay = 30L,
-      notes = "Reducción directa de deuda",
-      completedInitially = false,
-    ),
-    SampleSeedItem(
-      concept = "Aporte Cartera Inversión",
-      amountCop = 450_000L,
-      type = MovementType.GASTO,
-      category = FinanceCategory.INVERSIONES,
-      payDay = 30L,
-      notes = "CDT / Fondo indexado familiar",
-      completedInitially = false,
-    ),
-    SampleSeedItem(
-      concept = "Gastos Hormiga y Varios",
-      amountCop = 180_000L,
-      type = MovementType.GASTO,
-      category = FinanceCategory.AJUSTE_GASTOS,
-      payDay = 30L,
-      notes = "Transporte, imprevistos y cafés",
-      completedInitially = false,
-    ),
-  )
 }

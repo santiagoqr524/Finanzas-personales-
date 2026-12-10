@@ -15,12 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -38,7 +38,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.model.FinanceCategory
+import com.example.model.CustomCategory
 import com.example.model.FinanceEntry
 import com.example.model.MovementType
 import com.example.model.formatCop
@@ -62,14 +62,17 @@ import com.example.ui.theme.ColorIncomeGreen
 @Composable
 fun EntryEditorSheet(
   editingEntry: FinanceEntry?,
+  categories: List<CustomCategory>,
+  configuredPayDays: List<Int>,
+  defaultPayDay: Int,
   isMutating: Boolean,
   onDismiss: () -> Unit,
   onSave: (
     concept: String,
     amountCop: Long,
     type: MovementType,
-    category: FinanceCategory,
-    payDay: Long,
+    category: CustomCategory,
+    payDay: Int,
     recurring: Boolean,
     notes: String,
     syncTemplate: Boolean,
@@ -78,22 +81,37 @@ fun EntryEditorSheet(
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
+  val initialType = editingEntry?.movementTypeEnum ?: MovementType.GASTO
+  val fallbackExpense = CustomCategory(name = "Casa", colorHex = "#F28C28", type = MovementType.GASTO.name)
+  val fallbackIncome = CustomCategory(name = "Ingresos", colorHex = "#2EA874", type = MovementType.INGRESO.name)
+
+  fun findInitialCategory(targetType: MovementType): CustomCategory {
+    val matchById = editingEntry?.let { entry ->
+      categories.firstOrNull { it.id == entry.categoryId || it.name.equals(entry.categoryName, ignoreCase = true) }
+    }
+    if (matchById != null && matchById.movementTypeEnum == targetType) return matchById
+    return categories.firstOrNull { it.movementTypeEnum == targetType }
+      ?: categories.firstOrNull()
+      ?: if (targetType == MovementType.INGRESO) fallbackIncome else fallbackExpense
+  }
+
   var concept by remember(editingEntry) { mutableStateOf(editingEntry?.concept ?: "") }
   var amountText by remember(editingEntry) {
     mutableStateOf(editingEntry?.amountCop?.toString() ?: "")
   }
-  var type by remember(editingEntry) {
-    mutableStateOf(editingEntry?.movementTypeEnum ?: MovementType.GASTO)
+  var type by remember(editingEntry) { mutableStateOf(initialType) }
+  var selectedCategory by remember(editingEntry, categories) {
+    mutableStateOf(findInitialCategory(initialType))
   }
-  var category by remember(editingEntry) {
-    mutableStateOf(editingEntry?.categoryEnum ?: FinanceCategory.CASA)
+  var payDay by remember(editingEntry, defaultPayDay) {
+    mutableIntStateOf((editingEntry?.payDay?.toInt() ?: defaultPayDay).coerceIn(1, 31))
   }
-  var payDay by remember(editingEntry) { mutableLongStateOf(editingEntry?.payDay ?: 1L) }
   var recurring by remember(editingEntry) { mutableStateOf(editingEntry?.recurring ?: true) }
   var syncTemplate by remember(editingEntry) { mutableStateOf(false) }
   var notes by remember(editingEntry) { mutableStateOf(editingEntry?.notes ?: "") }
   var validationError by remember { mutableStateOf<String?>(null) }
   var confirmDelete by remember { mutableStateOf(false) }
+  var showDayPicker by remember { mutableStateOf(false) }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -152,10 +170,9 @@ fun EntryEditorSheet(
               .clip(MaterialTheme.shapes.small)
               .clickable {
                 type = option
-                if (option == MovementType.INGRESO) {
-                  category = FinanceCategory.INGRESOS
-                } else if (category == FinanceCategory.INGRESOS) {
-                  category = FinanceCategory.CASA
+                if (selectedCategory.movementTypeEnum != option) {
+                  selectedCategory = categories.firstOrNull { it.movementTypeEnum == option }
+                    ?: if (option == MovementType.INGRESO) fallbackIncome else fallbackExpense
                 }
               }
               .minimumInteractiveComponentSize()
@@ -210,7 +227,7 @@ fun EntryEditorSheet(
           .testTag("amount_input"),
       )
 
-      // Category selector with mandatory colors
+      // Custom Category selector
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
           text = "Categoría",
@@ -218,29 +235,27 @@ fun EntryEditorSheet(
           color = MaterialTheme.colorScheme.onSurface,
         )
 
-        val availableCategories = if (type == MovementType.INGRESO) {
-          listOf(FinanceCategory.INGRESOS)
-        } else {
-          FinanceCategory.expenseCategories
-        }
+        val availableCategories = categories.filter { it.movementTypeEnum == type }
+          .ifEmpty { listOf(if (type == MovementType.INGRESO) fallbackIncome else fallbackExpense) }
 
         FlowRow(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           availableCategories.forEach { cat ->
-            val selected = category == cat
+            val isSelected = (selectedCategory.id.isNotBlank() && selectedCategory.id == cat.id) ||
+              selectedCategory.name.equals(cat.name, ignoreCase = true)
             Surface(
               shape = MaterialTheme.shapes.small,
-              color = if (selected) cat.color.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surface,
+              color = if (isSelected) cat.color.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surface,
               modifier = Modifier
                 .border(
-                  width = if (selected) 1.5.dp else 1.dp,
-                  color = if (selected) cat.color else MaterialTheme.colorScheme.outlineVariant,
+                  width = if (isSelected) 1.5.dp else 1.dp,
+                  color = if (isSelected) cat.color else MaterialTheme.colorScheme.outlineVariant,
                   shape = MaterialTheme.shapes.small,
                 )
                 .clip(MaterialTheme.shapes.small)
-                .clickable { category = cat }
+                .clickable { selectedCategory = cat }
                 .testTag("category_${cat.name.lowercase()}"),
             ) {
               Row(
@@ -255,9 +270,9 @@ fun EntryEditorSheet(
                     .background(cat.color),
                 )
                 Text(
-                  text = cat.label,
+                  text = cat.name,
                   style = MaterialTheme.typography.labelMedium,
-                  fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                  fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                   color = MaterialTheme.colorScheme.onSurface,
                 )
               }
@@ -266,17 +281,18 @@ fun EntryEditorSheet(
         }
       }
 
-      // Pay day selector (1, 15, 30)
+      // Pay day selector: quick buttons for configuredPayDays + custom day 1..31
       Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
           text = "Día de pago",
           style = MaterialTheme.typography.labelLarge,
         )
-        Row(
-          modifier = Modifier.fillMaxWidth(),
+        FlowRow(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          listOf(1L, 15L, 30L).forEach { day ->
+          val quickDays = (configuredPayDays + payDay).distinct().sorted()
+          quickDays.forEach { day ->
             val selected = payDay == day
             Surface(
               shape = MaterialTheme.shapes.small,
@@ -286,7 +302,6 @@ fun EntryEditorSheet(
                 MaterialTheme.colorScheme.surfaceVariant
               },
               modifier = Modifier
-                .weight(1f)
                 .clip(MaterialTheme.shapes.small)
                 .clickable { payDay = day }
                 .minimumInteractiveComponentSize()
@@ -294,7 +309,7 @@ fun EntryEditorSheet(
             ) {
               Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.padding(vertical = 10.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
               ) {
                 Text(
                   text = "Día $day",
@@ -308,9 +323,29 @@ fun EntryEditorSheet(
               }
             }
           }
+
+          Surface(
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier
+              .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+              .clip(MaterialTheme.shapes.small)
+              .clickable { showDayPicker = true }
+              .minimumInteractiveComponentSize()
+              .testTag("payday_custom_picker"),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
+              Text("Otro día (1–31)", style = MaterialTheme.typography.labelLarge)
+            }
+          }
         }
         Text(
-          text = "Los pagos del Día 30 se agrupan automáticamente dentro de Pago Día 15.",
+          text = "Se agrupa automáticamente en tu corte configurado más cercano (${configuredPayDays.joinToString { "Día $it" }}).",
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -416,7 +451,7 @@ fun EntryEditorSheet(
                 cleanConcept,
                 amount,
                 type,
-                category,
+                selectedCategory,
                 payDay,
                 recurring,
                 notes.trim(),
@@ -434,6 +469,56 @@ fun EntryEditorSheet(
         }
       }
     }
+  }
+
+  if (showDayPicker) {
+    AlertDialog(
+      onDismissRequest = { showDayPicker = false },
+      title = { Text("Seleccionar día de pago") },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          for (row in 0 until 5) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              for (col in 0 until 7) {
+                val day = row * 7 + col + 1
+                if (day <= 31) {
+                  val isSelected = day == payDay
+                  Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier
+                      .weight(1f)
+                      .clip(MaterialTheme.shapes.small)
+                      .clickable {
+                        payDay = day
+                        showDayPicker = false
+                      },
+                  ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
+                      Text(
+                        text = day.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                      )
+                    }
+                  }
+                } else {
+                  Spacer(modifier = Modifier.weight(1f))
+                }
+              }
+            }
+          }
+        }
+      },
+      confirmButton = {
+        TextButton(onClick = { showDayPicker = false }) {
+          Text("Cerrar")
+        }
+      },
+    )
   }
 
   if (confirmDelete && editingEntry != null) {

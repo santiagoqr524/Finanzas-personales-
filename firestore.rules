@@ -10,8 +10,14 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+    function hasVerifiedEmail() {
+      return isSignedIn() &&
+             request.auth.token.email != null &&
+             request.auth.token.email_verified == true;
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
     }
 
     function isValidId(id) {
@@ -26,23 +32,52 @@ service cloud.firestore {
       return resource.data;
     }
 
-    function isValidCategory(category) {
-      return category in [
-        'CREDITO',
-        'MERCADO',
-        'CASA',
-        'AHORRO',
-        'ABONOS_CAPITAL',
-        'AJUSTE_GASTOS',
-        'INVERSIONES',
-        'INGRESOS'
-      ];
+    function isValidMemberList(emails) {
+      return emails is list &&
+             emails.size() >= 1 &&
+             emails.size() <= 10 &&
+             emails[0] is string &&
+             emails[0].size() >= 3 &&
+             emails[0].size() <= 150;
     }
 
-    function isValidUserProfile(data) {
-      return data.userId is string &&
-             data.userId.size() >= 1 &&
-             data.userId.size() <= 128 &&
+    function isValidUidList(uids) {
+      return uids is list &&
+             uids.size() >= 1 &&
+             uids.size() <= 10 &&
+             uids[0] is string &&
+             uids[0].size() >= 1 &&
+             uids[0].size() <= 128;
+    }
+
+    function isValidPayDays(days, count) {
+      return count in [1, 2, 4] &&
+             days is list &&
+             days.size() == count &&
+             days[0] is int &&
+             days[0] >= 1 &&
+             days[0] <= 31;
+    }
+
+    function isValidColorHex(hex) {
+      return hex is string && hex.size() == 7 && hex.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidHousehold(data) {
+      return data.ownerId is string &&
+             data.ownerId.size() >= 1 &&
+             data.ownerId.size() <= 128 &&
+             data.ownerEmail is string &&
+             data.ownerEmail.size() >= 3 &&
+             data.ownerEmail.size() <= 150 &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 60 &&
+             isValidUidList(data.memberUids) &&
+             isValidMemberList(data.memberEmails) &&
+             data.ownerId in data.memberUids &&
+             data.ownerEmail in data.memberEmails &&
+             isValidPayDays(data.payDays, data.payDaysCount) &&
              data.initialized is bool &&
              data.createdAt is timestamp &&
              data.createdAt <= request.time &&
@@ -50,10 +85,30 @@ service cloud.firestore {
              data.updatedAt <= request.time;
     }
 
+    function isValidCategory(data) {
+      return data.householdId is string &&
+             data.householdId.size() >= 1 &&
+             data.householdId.size() <= 128 &&
+             isValidMemberList(data.memberEmails) &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 40 &&
+             isValidColorHex(data.colorHex) &&
+             data.type in ['INGRESO', 'GASTO'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
     function isValidEntry(data) {
-      return data.userId is string &&
-             data.userId.size() >= 1 &&
-             data.userId.size() <= 128 &&
+      return data.householdId is string &&
+             data.householdId.size() >= 1 &&
+             data.householdId.size() <= 128 &&
+             isValidMemberList(data.memberEmails) &&
+             data.createdByUid is string &&
+             data.createdByUid.size() >= 1 &&
+             data.createdByUid.size() <= 128 &&
              data.concept is string &&
              data.concept.size() >= 1 &&
              data.concept.size() <= 80 &&
@@ -61,8 +116,16 @@ service cloud.firestore {
              data.amountCop > 0 &&
              data.amountCop <= 100000000000 &&
              data.type in ['INGRESO', 'GASTO'] &&
-             isValidCategory(data.category) &&
-             data.payDay in [1, 15, 30] &&
+             data.categoryId is string &&
+             data.categoryId.size() >= 1 &&
+             data.categoryId.size() <= 128 &&
+             data.categoryName is string &&
+             data.categoryName.size() >= 1 &&
+             data.categoryName.size() <= 40 &&
+             isValidColorHex(data.categoryColorHex) &&
+             data.payDay is int &&
+             data.payDay >= 1 &&
+             data.payDay <= 31 &&
              data.year is int &&
              data.year >= 2000 &&
              data.year <= 2100 &&
@@ -82,9 +145,10 @@ service cloud.firestore {
     }
 
     function isValidTemplate(data) {
-      return data.userId is string &&
-             data.userId.size() >= 1 &&
-             data.userId.size() <= 128 &&
+      return data.householdId is string &&
+             data.householdId.size() >= 1 &&
+             data.householdId.size() <= 128 &&
+             isValidMemberList(data.memberEmails) &&
              data.concept is string &&
              data.concept.size() >= 1 &&
              data.concept.size() <= 80 &&
@@ -92,8 +156,16 @@ service cloud.firestore {
              data.amountCop > 0 &&
              data.amountCop <= 100000000000 &&
              data.type in ['INGRESO', 'GASTO'] &&
-             isValidCategory(data.category) &&
-             data.payDay in [1, 15, 30] &&
+             data.categoryId is string &&
+             data.categoryId.size() >= 1 &&
+             data.categoryId.size() <= 128 &&
+             data.categoryName is string &&
+             data.categoryName.size() >= 1 &&
+             data.categoryName.size() <= 40 &&
+             isValidColorHex(data.categoryColorHex) &&
+             data.payDay is int &&
+             data.payDay >= 1 &&
+             data.payDay <= 31 &&
              data.notes is string &&
              data.notes.size() <= 300 &&
              data.active is bool &&
@@ -103,91 +175,168 @@ service cloud.firestore {
              data.updatedAt <= request.time;
     }
 
-    match /users/{userId} {
-      allow get: if isOwner(userId) && isValidId(userId);
-      allow list: if false;
+    function isHouseholdEmailMember(householdId) {
+      return hasVerifiedEmail() &&
+             exists(/databases/$(database)/documents/households/$(householdId)) &&
+             userEmail() in get(/databases/$(database)/documents/households/$(householdId)).data.memberEmails;
+    }
 
-      allow create: if isOwner(userId) &&
-                       isValidId(userId) &&
-                       incoming().userId == userId &&
-                       incoming().keys().hasAll(['userId', 'initialized', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'initialized', 'createdAt', 'updatedAt']) &&
-                       isValidUserProfile(incoming());
+    match /households/{householdId} {
+      allow get: if hasVerifiedEmail() &&
+                    isValidId(householdId) &&
+                    (request.auth.uid in existing().memberUids || userEmail() in existing().memberEmails);
 
-      allow update: if isOwner(userId) &&
-                       isValidId(userId) &&
-                       isValidUserProfile(incoming()) &&
-                       incoming().userId == existing().userId &&
+      allow list: if hasVerifiedEmail() &&
+                     (request.auth.uid in resource.data.memberUids || userEmail() in resource.data.memberEmails);
+
+      allow create: if hasVerifiedEmail() &&
+                       isValidId(householdId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().ownerEmail == userEmail() &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'ownerEmail', 'name', 'memberUids', 'memberEmails',
+                         'payDaysCount', 'payDays', 'initialized', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'ownerEmail', 'name', 'memberUids', 'memberEmails',
+                         'payDaysCount', 'payDays', 'initialized', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidHousehold(incoming());
+
+      allow update: if hasVerifiedEmail() &&
+                       isValidId(householdId) &&
+                       isValidHousehold(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().ownerEmail == existing().ownerEmail &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['initialized', 'updatedAt']);
+                       (
+                         (existing().ownerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'name', 'memberUids', 'memberEmails', 'payDaysCount', 'payDays', 'initialized', 'updatedAt'
+                          ])) ||
+                         (userEmail() in existing().memberEmails &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'name', 'payDaysCount', 'payDays', 'updatedAt'
+                          ]))
+                       );
 
-      allow delete: if isOwner(userId) && isValidId(userId);
+      allow delete: if hasVerifiedEmail() &&
+                       isValidId(householdId) &&
+                       existing().ownerId == request.auth.uid;
 
-      match /entries/{entryId} {
-        allow get: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
-        allow list: if isOwner(userId) && isValidId(userId);
+      match /categories/{categoryId} {
+        allow get, list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
 
-        allow create: if isOwner(userId) &&
-                         isValidId(userId) &&
-                         isValidId(entryId) &&
-                         incoming().userId == userId &&
+        allow create: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(categoryId) &&
+                         isValidCategory(incoming()) &&
+                         incoming().householdId == householdId &&
+                         userEmail() in incoming().memberEmails &&
                          incoming().keys().hasAll([
-                           'userId', 'concept', 'amountCop', 'type', 'category',
-                           'payDay', 'year', 'month', 'completed', 'recurring',
-                           'notes', 'templateId', 'createdAt', 'updatedAt'
+                           'householdId', 'memberEmails', 'name', 'colorHex', 'type', 'createdAt', 'updatedAt'
                          ]) &&
                          incoming().keys().hasOnly([
-                           'userId', 'concept', 'amountCop', 'type', 'category',
-                           'payDay', 'year', 'month', 'completed', 'recurring',
-                           'notes', 'templateId', 'createdAt', 'updatedAt'
+                           'householdId', 'memberEmails', 'name', 'colorHex', 'type', 'createdAt', 'updatedAt'
                          ]) &&
-                         isValidEntry(incoming());
+                         isHouseholdEmailMember(householdId);
 
-        allow update: if isOwner(userId) &&
-                         isValidId(userId) &&
-                         isValidId(entryId) &&
-                         isValidEntry(incoming()) &&
-                         incoming().userId == existing().userId &&
+        allow update: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(categoryId) &&
+                         isValidCategory(incoming()) &&
+                         userEmail() in existing().memberEmails &&
+                         incoming().householdId == existing().householdId &&
                          incoming().createdAt == existing().createdAt &&
                          incoming().diff(existing()).affectedKeys().hasOnly([
-                           'concept', 'amountCop', 'type', 'category', 'payDay',
-                           'year', 'month', 'completed', 'recurring', 'notes',
-                           'templateId', 'updatedAt'
+                           'memberEmails', 'name', 'colorHex', 'type', 'updatedAt'
                          ]);
 
-        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow delete: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(categoryId) &&
+                         userEmail() in existing().memberEmails;
+      }
+
+      match /entries/{entryId} {
+        allow get, list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
+
+        allow create: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(entryId) &&
+                         isValidEntry(incoming()) &&
+                         incoming().householdId == householdId &&
+                         incoming().createdByUid == request.auth.uid &&
+                         userEmail() in incoming().memberEmails &&
+                         incoming().keys().hasAll([
+                           'householdId', 'memberEmails', 'createdByUid', 'concept', 'amountCop', 'type',
+                           'categoryId', 'categoryName', 'categoryColorHex', 'payDay', 'year', 'month',
+                           'completed', 'recurring', 'notes', 'templateId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'householdId', 'memberEmails', 'createdByUid', 'concept', 'amountCop', 'type',
+                           'categoryId', 'categoryName', 'categoryColorHex', 'payDay', 'year', 'month',
+                           'completed', 'recurring', 'notes', 'templateId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isHouseholdEmailMember(householdId);
+
+        allow update: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(entryId) &&
+                         isValidEntry(incoming()) &&
+                         userEmail() in existing().memberEmails &&
+                         incoming().householdId == existing().householdId &&
+                         incoming().createdByUid == existing().createdByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memberEmails', 'concept', 'amountCop', 'type', 'categoryId', 'categoryName',
+                           'categoryColorHex', 'payDay', 'year', 'month', 'completed', 'recurring',
+                           'notes', 'templateId', 'updatedAt'
+                         ]);
+
+        allow delete: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(entryId) &&
+                         userEmail() in existing().memberEmails;
       }
 
       match /templates/{templateId} {
-        allow get: if isOwner(userId) && isValidId(userId) && isValidId(templateId);
-        allow list: if isOwner(userId) && isValidId(userId);
+        allow get, list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
 
-        allow create: if isOwner(userId) &&
-                         isValidId(userId) &&
-                         isValidId(templateId) &&
-                         incoming().userId == userId &&
-                         incoming().keys().hasAll([
-                           'userId', 'concept', 'amountCop', 'type', 'category',
-                           'payDay', 'notes', 'active', 'createdAt', 'updatedAt'
-                         ]) &&
-                         incoming().keys().hasOnly([
-                           'userId', 'concept', 'amountCop', 'type', 'category',
-                           'payDay', 'notes', 'active', 'createdAt', 'updatedAt'
-                         ]) &&
-                         isValidTemplate(incoming());
-
-        allow update: if isOwner(userId) &&
-                         isValidId(userId) &&
+        allow create: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
                          isValidId(templateId) &&
                          isValidTemplate(incoming()) &&
-                         incoming().userId == existing().userId &&
+                         incoming().householdId == householdId &&
+                         userEmail() in incoming().memberEmails &&
+                         incoming().keys().hasAll([
+                           'householdId', 'memberEmails', 'concept', 'amountCop', 'type',
+                           'categoryId', 'categoryName', 'categoryColorHex', 'payDay',
+                           'notes', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'householdId', 'memberEmails', 'concept', 'amountCop', 'type',
+                           'categoryId', 'categoryName', 'categoryColorHex', 'payDay',
+                           'notes', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isHouseholdEmailMember(householdId);
+
+        allow update: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(templateId) &&
+                         isValidTemplate(incoming()) &&
+                         userEmail() in existing().memberEmails &&
+                         incoming().householdId == existing().householdId &&
                          incoming().createdAt == existing().createdAt &&
                          incoming().diff(existing()).affectedKeys().hasOnly([
-                           'concept', 'amountCop', 'type', 'category', 'payDay',
-                           'notes', 'active', 'updatedAt'
+                           'memberEmails', 'concept', 'amountCop', 'type', 'categoryId', 'categoryName',
+                           'categoryColorHex', 'payDay', 'notes', 'active', 'updatedAt'
                          ]);
 
-        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(templateId);
+        allow delete: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(templateId) &&
+                         userEmail() in existing().memberEmails;
       }
     }
   }
