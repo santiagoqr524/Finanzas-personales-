@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#102A43" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -27,19 +27,165 @@
       --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
 
-    * { box-sizing: border-box; }
-    body {
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      overscroll-behavior-x: none;
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
     }
 
+    input, select, textarea {
+      font-size: 16px !important;
+      touch-action: manipulation;
+    }
+
+    button {
+      touch-action: manipulation;
+    }
+
+    /* Auth Gate & Loading */
+    .auth-shell {
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, #102a43 0%, #f5f7fa 58%);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: clamp(20px, 5vw, 30px) clamp(16px, 5vw, 24px);
+      box-shadow: 0 18px 45px rgba(16, 42, 67, 0.16);
+      text-align: center;
+    }
+
+    .auth-logo {
+      width: clamp(74px, 18vw, 94px);
+      height: clamp(74px, 18vw, 94px);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      background: #f8f5ee;
+      margin-bottom: 14px;
+    }
+
+    .auth-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.25rem, 4.5vw, 1.5rem);
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+
+    .auth-card p {
+      margin: 0 0 18px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .auth-features {
+      text-align: left;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+
+    .auth-feature-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .auth-feature-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+
+    .google-btn {
+      width: 100%;
+      min-height: 50px;
+      border-radius: 13px;
+      border: none;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.96rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      padding: 12px 16px;
+      transition: opacity 0.15s ease;
+    }
+
+    .google-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .auth-error {
+      background: rgba(229, 72, 104, 0.1);
+      border: 1px solid rgba(229, 72, 104, 0.35);
+      color: #b91c1c;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      text-align: left;
+      margin-bottom: 14px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid var(--border);
+      border-top-color: var(--navy);
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* App Shell */
     .app-shell {
+      width: 100%;
       max-width: 1120px;
       margin: 0 auto;
-      padding: 16px 16px 90px;
+      padding: max(12px, env(safe-area-inset-top)) clamp(10px, 3vw, 18px) calc(88px + env(safe-area-inset-bottom));
     }
 
     /* Top Header */
@@ -47,7 +193,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 14px 16px;
+      padding: clamp(12px, 3vw, 16px);
       box-shadow: var(--shadow);
       display: flex;
       flex-wrap: wrap;
@@ -60,12 +206,14 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 220px;
     }
 
     .brand-logo {
-      width: 44px;
-      height: 44px;
+      width: clamp(38px, 9vw, 44px);
+      height: clamp(38px, 9vw, 44px);
       border-radius: 11px;
       border: 1px solid var(--border);
       object-fit: cover;
@@ -73,18 +221,28 @@
       background: #f8f5ee;
     }
 
+    .brand-text {
+      min-width: 0;
+    }
+
     .brand h1 {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: clamp(1rem, 3.6vw, 1.15rem);
       font-weight: 700;
       color: var(--navy);
       letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .brand p {
       margin: 2px 0 0;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .top-actions {
@@ -97,7 +255,7 @@
     .period-bar {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -113,6 +271,7 @@
       cursor: pointer;
       padding: 6px 8px;
       border-radius: 8px;
+      min-height: 36px;
     }
 
     .period-bar button:hover, .period-bar select:hover {
@@ -130,8 +289,9 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      min-height: 40px;
+      min-height: 44px;
       transition: all 0.15s ease;
     }
 
@@ -148,21 +308,18 @@
     /* KPI Summary */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
       margin-bottom: 14px;
-    }
-
-    @media (max-width: 780px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px 14px;
+      padding: clamp(10px, 2.5vw, 14px);
       box-shadow: var(--shadow);
+      min-width: 0;
     }
 
     .kpi-card.pending-highlight {
@@ -174,9 +331,12 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 600;
       color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .dot {
@@ -188,15 +348,19 @@
 
     .kpi-value {
       margin: 6px 0 2px;
-      font-size: 1.15rem;
+      font-size: clamp(0.92rem, 3.6vw, 1.15rem);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
     }
 
     .kpi-sub {
       font-size: 0.72rem;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Main Workspace Layout */
@@ -207,42 +371,46 @@
       align-items: start;
     }
 
-    @media (max-width: 920px) {
-      .main-grid { grid-template-columns: 1fr; }
-    }
-
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 16px;
+      padding: clamp(12px, 3vw, 16px);
       box-shadow: var(--shadow);
+      min-width: 0;
     }
 
     /* Segmented Tabs */
     .segmented {
-      display: flex;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
       gap: 4px;
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 4px;
       margin-bottom: 12px;
-      flex-wrap: wrap;
+    }
+
+    .segmented.cols-2-mobile {
+      display: grid;
     }
 
     .segmented button {
-      flex: 1;
-      min-width: 72px;
       border: none;
       background: transparent;
-      padding: 10px 10px;
+      padding: 10px 8px;
       border-radius: 9px;
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: clamp(0.78rem, 2.8vw, 0.86rem);
       color: var(--muted);
       cursor: pointer;
       transition: all 0.15s ease;
+      min-height: 40px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .segmented button.active {
@@ -279,6 +447,7 @@
       overflow: hidden;
       background: var(--surface);
       transition: border-color 0.15s ease, opacity 0.15s ease;
+      min-width: 0;
     }
 
     .item-card.done {
@@ -293,7 +462,7 @@
 
     .item-body {
       flex: 1;
-      padding: 11px 12px;
+      padding: 11px 10px;
       cursor: pointer;
       min-width: 0;
     }
@@ -304,7 +473,7 @@
 
     .item-title {
       font-weight: 700;
-      font-size: 0.94rem;
+      font-size: clamp(0.88rem, 3.2vw, 0.95rem);
       margin: 0 0 3px;
       word-break: break-word;
     }
@@ -315,7 +484,7 @@
 
     .item-amount {
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: clamp(0.9rem, 3.4vw, 0.96rem);
       font-variant-numeric: tabular-nums;
       margin-bottom: 6px;
     }
@@ -324,7 +493,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .badge {
@@ -337,33 +506,36 @@
       font-weight: 600;
       background: var(--surface-alt);
       color: var(--text);
+      max-width: 100%;
     }
 
     .item-notes {
       margin: 6px 0 0;
       font-size: 0.76rem;
       color: var(--muted);
+      word-break: break-word;
     }
 
     .item-action {
       display: flex;
       align-items: center;
-      padding: 10px 10px 10px 4px;
+      padding: 8px 8px 8px 2px;
+      flex-shrink: 0;
     }
 
     .btn-done {
-      min-height: 42px;
-      padding: 8px 12px;
+      min-height: 44px;
+      padding: 8px 11px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--navy);
       font-weight: 700;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       white-space: nowrap;
       transition: all 0.15s ease;
     }
@@ -378,7 +550,7 @@
 
     .empty-box {
       text-align: center;
-      padding: 28px 16px;
+      padding: 24px 14px;
       border: 1px dashed var(--border);
       border-radius: 14px;
       background: var(--surface-alt);
@@ -422,6 +594,8 @@
       align-items: center;
       gap: 7px;
       font-weight: 600;
+      min-width: 0;
+      word-break: break-word;
     }
 
     .bar-track {
@@ -450,11 +624,11 @@
 
     .annual-chart {
       display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: clamp(2px, 1vw, 6px);
       align-items: end;
-      height: 170px;
-      padding: 12px 6px 4px;
+      height: 164px;
+      padding: 12px 2px 4px;
       border-bottom: 1px solid var(--border);
       margin-bottom: 8px;
     }
@@ -466,8 +640,9 @@
       height: 100%;
       justify-content: flex-end;
       gap: 4px;
-      padding: 2px;
+      padding: 2px 1px;
       border-radius: 6px;
+      min-width: 0;
     }
 
     .month-col.current {
@@ -477,14 +652,14 @@
     .pair-bars {
       display: flex;
       align-items: flex-end;
-      gap: 3px;
-      height: 132px;
+      gap: 2px;
+      height: 126px;
       width: 100%;
       justify-content: center;
     }
 
     .vbar {
-      width: 42%;
+      width: 44%;
       max-width: 12px;
       border-radius: 4px 4px 0 0;
       min-height: 2px;
@@ -492,7 +667,7 @@
     }
 
     .month-lbl {
-      font-size: 0.68rem;
+      font-size: clamp(0.56rem, 2vw, 0.68rem);
       color: var(--muted);
       font-weight: 600;
     }
@@ -505,24 +680,20 @@
     /* Settings Grid */
     .settings-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
-    }
-
-    @media (max-width: 820px) {
-      .settings-grid { grid-template-columns: 1fr; }
     }
 
     .swatch-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin: 6px 0 12px;
+      gap: 10px;
+      margin: 8px 0 14px;
     }
 
     .swatch-btn {
-      width: 30px;
-      height: 30px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       border: 2px solid transparent;
       cursor: pointer;
@@ -537,7 +708,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px;
+      gap: 8px;
+      padding: 9px 11px;
       border-radius: 10px;
       background: var(--surface-alt);
       margin-bottom: 6px;
@@ -553,7 +725,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 50;
+      z-index: 60;
     }
 
     .modal-backdrop.open { display: flex; }
@@ -563,7 +735,7 @@
       border-radius: 18px;
       max-width: 500px;
       width: 100%;
-      max-height: 90vh;
+      max-height: 90dvh;
       overflow-y: auto;
       padding: 20px;
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
@@ -576,6 +748,7 @@
 
     .field {
       margin-bottom: 12px;
+      min-width: 0;
     }
 
     .field label {
@@ -592,7 +765,6 @@
       border-radius: 10px;
       border: 1px solid var(--border);
       font-family: inherit;
-      font-size: 0.92rem;
       color: var(--text);
       background: var(--surface);
     }
@@ -617,9 +789,10 @@
     }
 
     .checkbox-row input {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       margin: 0;
+      flex-shrink: 0;
     }
 
     .modal-footer {
@@ -630,23 +803,148 @@
       margin-top: 12px;
     }
 
-    .fab-mobile {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      z-index: 30;
-      border-radius: 99px;
-      padding: 13px 18px;
-      box-shadow: 0 8px 24px rgba(16, 42, 67, 0.28);
+    /* Mobile Bottom Navigation */
+    .mobile-bottom-nav {
+      display: none;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 920px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 780px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .desktop-only { display: none !important; }
+      .topbar { gap: 10px; }
+      .top-actions { width: 100%; justify-content: space-between; }
+      .period-bar { flex: 1; justify-content: space-between; }
+      .period-bar select { flex: 1; text-align: center; }
+
+      .mobile-bottom-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 45;
+        display: grid;
+        grid-template-columns: 1fr 1.15fr 1fr;
+        gap: 6px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+      }
+
+      .mobile-bottom-nav button {
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--text);
+        border-radius: 12px;
+        min-height: 44px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 6px 8px;
+      }
+
+      .mobile-bottom-nav button.active {
+        background: var(--navy);
+        border-color: var(--navy);
+        color: #fff;
+      }
+
+      .mobile-bottom-nav button.nav-add {
+        background: var(--green);
+        border-color: var(--green);
+        color: #fff;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .modal-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+      .modal {
+        border-radius: 20px 20px 0 0;
+        max-height: 92dvh;
+        padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .field-row { grid-template-columns: 1fr; }
+      .segmented.many-tabs {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 390px) {
+      .btn-done {
+        padding: 8px 8px;
+        font-size: 0.74rem;
+      }
+      .item-body {
+        padding: 10px 8px;
+      }
+    }
+
+    @media (max-width: 330px) {
+      .kpi-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Auth Loading View -->
+  <div id="authLoadingView" class="auth-shell">
+    <div class="auth-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <p style="margin:0;">Verificando sesión de Google...</p>
+    </div>
+  </div>
+
+  <!-- Mandatory Google Sign-In Gate -->
+  <div id="authGateView" class="auth-shell" style="display:none;">
+    <div class="auth-card">
+      <img class="auth-logo" src="./assets/nido-logo.png" alt="Logo Nido Finanzas" />
+      <h1>Finanzas Familiares</h1>
+      <p>Crea o inicia sesión con tu cuenta de Google para proteger tus finanzas personales y compartirlas en tiempo real.</p>
+
+      <div class="auth-features">
+        <div class="auth-feature-item">
+          <span class="auth-feature-dot"></span>
+          <span>Datos privados asociados a tu correo Google</span>
+        </div>
+        <div class="auth-feature-item">
+          <span class="auth-feature-dot"></span>
+          <span>Comparte cuentas en vivo con tu pareja o familia</span>
+        </div>
+        <div class="auth-feature-item">
+          <span class="auth-feature-dot"></span>
+          <span>Sincronizado entre versión web y app Android</span>
+        </div>
+      </div>
+
+      <div id="authErrorBox" class="auth-error" style="display:none;"></div>
+
+      <button type="button" id="googleSignInBtn" class="google-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#fff" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/>
+        </svg>
+        <span id="googleSignInBtnLabel">Continuar con Google</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Authenticated App -->
+  <div id="appRoot" class="app-shell" style="display:none;">
     <header class="topbar">
       <div class="brand">
         <img class="brand-logo" src="./assets/nido-logo.png" alt="Logo Nido Finanzas" />
-        <div>
+        <div class="brand-text">
           <h1 id="headerTitle">Finanzas Familiares</h1>
           <p id="headerSub">Control por fecha de pago en COP</p>
         </div>
@@ -654,15 +952,15 @@
 
       <div class="top-actions">
         <div class="period-bar">
-          <button type="button" id="prevMonthBtn" title="Mes anterior">&#9664;</button>
+          <button type="button" id="prevMonthBtn" title="Mes anterior" aria-label="Mes anterior">&#9664;</button>
           <select id="monthSelect" aria-label="Mes"></select>
           <select id="yearSelect" aria-label="Año"></select>
-          <button type="button" id="nextMonthBtn" title="Mes siguiente">&#9654;</button>
+          <button type="button" id="nextMonthBtn" title="Mes siguiente" aria-label="Mes siguiente">&#9654;</button>
         </div>
-        <button type="button" class="btn btn-primary" id="addBtn">+ Nuevo movimiento</button>
+        <button type="button" class="btn btn-primary desktop-only" id="addBtn">+ Nuevo movimiento</button>
         <button type="button" class="btn" id="clearMonthBtn">Vaciar mes</button>
-        <button type="button" class="btn" id="navDashboardBtn">Panel</button>
-        <button type="button" class="btn" id="navSettingsBtn">Configuración</button>
+        <button type="button" class="btn desktop-only" id="navDashboardBtn">Panel</button>
+        <button type="button" class="btn desktop-only" id="navSettingsBtn">Configuración</button>
       </div>
     </header>
 
@@ -670,17 +968,14 @@
       <section class="kpi-grid" id="monthKpis"></section>
 
       <main class="main-grid">
-        <!-- Checklists Panel -->
         <section class="panel">
           <div class="segmented" role="tablist" id="payDayTabsContainer"></div>
           <div class="subbar" id="checklistSubbar"></div>
           <div class="checklist" id="checklistContainer"></div>
         </section>
 
-        <!-- Charts & Annual Summary Panel -->
         <aside class="panel">
           <div class="segmented" role="tablist" id="chartFilterContainer"></div>
-
           <div id="chartScopeSummary" class="subbar"></div>
 
           <h2 class="chart-section-title">Gastos por categoría</h2>
@@ -702,20 +997,28 @@
       <div class="settings-grid">
         <section class="panel">
           <h2 class="chart-section-title">Cuenta y Finanzas Compartidas</h2>
-          <p class="chart-sub">Inicia sesión con Google en la app móvil Android para sincronización en la nube entre dos o más correos.</p>
+          <p class="chart-sub" id="activeAccountEmail">Sesión activa</p>
+          <div id="householdSwitcher" style="margin-bottom:12px;"></div>
           <div class="field">
             <label for="sAccountName">Nombre del espacio / hogar</label>
-            <input id="sAccountName" type="text" maxlength="60" placeholder="Finanzas Familiares" />
-          </div>
-          <div class="field">
-            <label for="sCollaboratorEmail">Correos compartidos (referencia local)</label>
             <div style="display:flex;gap:8px;">
-              <input id="sCollaboratorEmail" type="email" placeholder="pareja@gmail.com" />
-              <button type="button" class="btn btn-primary" id="addCollabBtn">Agregar</button>
+              <input id="sAccountName" type="text" maxlength="60" placeholder="Finanzas Familiares" />
+              <button type="button" class="btn" id="saveAccountBtn">Guardar</button>
+            </div>
+          </div>
+          <div id="shareSectionWrap">
+            <div class="field">
+              <label for="sCollaboratorEmail">Compartir con correo Google</label>
+              <div style="display:flex;gap:8px;">
+                <input id="sCollaboratorEmail" type="email" placeholder="pareja@gmail.com" />
+                <button type="button" class="btn btn-primary" id="addCollabBtn">Compartir</button>
+              </div>
             </div>
           </div>
           <div id="collabList"></div>
-          <button type="button" class="btn" id="saveAccountBtn">Guardar espacio</button>
+          <div style="margin-top:12px;">
+            <button type="button" class="btn btn-danger" id="signOutBtn">Cerrar sesión</button>
+          </div>
         </section>
 
         <section class="panel">
@@ -764,7 +1067,12 @@
     </div>
   </div>
 
-  <button type="button" class="btn btn-primary fab-mobile" id="fabAddBtn">+ Agregar</button>
+  <!-- Mobile Fixed Bottom Navigation -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav" style="display:none;" aria-label="Navegación móvil">
+    <button type="button" id="mNavDashboardBtn" class="active">Listas y Gráficas</button>
+    <button type="button" id="mNavAddBtn" class="nav-add">+ Nuevo</button>
+    <button type="button" id="mNavSettingsBtn">Configuración</button>
+  </nav>
 
   <!-- Create/Edit Modal -->
   <div class="modal-backdrop" id="editorModal">
@@ -817,747 +1125,1160 @@
           </div>
           <div style="display:flex;gap:8px;">
             <button type="button" class="btn" id="cancelBtn">Cancelar</button>
-            <button type="submit" class="btn btn-primary">Guardar</button>
+            <button type="submit" class="btn btn-primary" id="saveEntrySubmitBtn">Guardar</button>
           </div>
         </div>
       </form>
     </div>
   </div>
 
-  <script>
-    (function () {
-      const STORAGE_KEY = "finanzas_familiares_nido_v2";
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      onAuthStateChanged,
+      signOut as firebaseSignOut
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      query,
+      where,
+      onSnapshot,
+      writeBatch,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-      const SWATCHES = [
-        "#9b72cf", "#f4c430", "#f28c28", "#3b82f6",
-        "#8b5a2b", "#e54868", "#20b2aa", "#2ea874",
-        "#6366f1", "#ec4899", "#14b8a6", "#64748b"
-      ];
+    // Block pinch-to-zoom and browser keyboard/wheel zoom on mobile & desktop
+    ["gesturestart", "gesturechange", "gestureend"].forEach((evt) => {
+      document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+    });
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+    document.addEventListener("touchmove", (e) => {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+    document.addEventListener("wheel", (e) => {
+      if (e.ctrlKey) e.preventDefault();
+    }, { passive: false });
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
 
-      const DEFAULT_CATEGORIES = [
-        { id: "CREDITO", label: "Crédito", color: "#9b72cf", type: "GASTO" },
-        { id: "MERCADO", label: "Mercado", color: "#f4c430", type: "GASTO" },
-        { id: "CASA", label: "Casa", color: "#f28c28", type: "GASTO" },
-        { id: "AHORRO", label: "Ahorro", color: "#3b82f6", type: "GASTO" },
-        { id: "ABONOS_CAPITAL", label: "Abonos a Capital", color: "#8b5a2b", type: "GASTO" },
-        { id: "AJUSTE_GASTOS", label: "Ajuste de gastos pequeños", color: "#e54868", type: "GASTO" },
-        { id: "INVERSIONES", label: "Inversiones", color: "#20b2aa", type: "GASTO" },
-        { id: "INGRESOS", label: "Ingresos", color: "#2ea874", type: "INGRESO" },
-      ];
+    const firebaseConfig = {
+      apiKey: "AIzaSyCcMqzk7ozHgy3OrLFMxRHHfWv0u_-SMyI",
+      authDomain: "gen-lang-client-0069959521.firebaseapp.com",
+      projectId: "gen-lang-client-0069959521",
+      storageBucket: "gen-lang-client-0069959521.firebasestorage.app"
+    };
+    const DATABASE_ID = "ai-studio-android-finanzas-a503047c-097a-4e0e-8367-589ad2a6d643";
 
-      const MONTHS = [
-        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-      ];
-      const MONTHS_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app, DATABASE_ID);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: "select_account" });
 
-      const now = new Date();
-      let state = {
-        section: "DASHBOARD",
-        year: now.getFullYear(),
-        month: now.getMonth() + 1,
-        payDayTab: 1,
-        chartDayFilter: null,
-        editingId: null,
-        selectedColor: SWATCHES[0],
-        draftPayCount: 2,
-        draftPayDays: [1, 15],
-        data: loadInitialData(),
+    const SWATCHES = [
+      "#9B72CF", "#F4C430", "#F28C28", "#3B82F6",
+      "#8B5A2B", "#E54868", "#20B2AA", "#2EA874",
+      "#6366F1", "#EC4899", "#14B8A6", "#64748B"
+    ];
+
+    const DEFAULT_CATEGORIES = [
+      { name: "Crédito", colorHex: "#9B72CF", type: "GASTO" },
+      { name: "Mercado", colorHex: "#F4C430", type: "GASTO" },
+      { name: "Casa", colorHex: "#F28C28", type: "GASTO" },
+      { name: "Ahorro", colorHex: "#3B82F6", type: "GASTO" },
+      { name: "Abonos a Capital", colorHex: "#8B5A2B", type: "GASTO" },
+      { name: "Ajuste de gastos pequeños", colorHex: "#E54868", type: "GASTO" },
+      { name: "Inversiones", colorHex: "#20B2AA", type: "GASTO" },
+      { name: "Ingresos", colorHex: "#2EA874", type: "INGRESO" },
+    ];
+
+    const MONTHS = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+    const MONTHS_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+    const now = new Date();
+    const state = {
+      user: null,
+      email: "",
+      households: [],
+      selectedHouseholdId: "",
+      categories: [],
+      entries: [],
+      templates: [],
+      section: "DASHBOARD",
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+      payDayTab: 1,
+      chartDayFilter: null,
+      editingId: null,
+      selectedColor: SWATCHES[0],
+      draftPayCount: 2,
+      draftPayDays: [1, 15],
+      unsubHouseholds: null,
+      unsubCategories: null,
+      unsubEntries: null,
+      unsubTemplates: null,
+    };
+
+    function clearSubListeners() {
+      if (state.unsubCategories) { state.unsubCategories(); state.unsubCategories = null; }
+      if (state.unsubEntries) { state.unsubEntries(); state.unsubEntries = null; }
+      if (state.unsubTemplates) { state.unsubTemplates(); state.unsubTemplates = null; }
+    }
+
+    function clearAllListeners() {
+      if (state.unsubHouseholds) { state.unsubHouseholds(); state.unsubHouseholds = null; }
+      clearSubListeners();
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById("authErrorBox");
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function hideAuthError() {
+      document.getElementById("authErrorBox").style.display = "none";
+    }
+
+    function activeHousehold() {
+      return state.households.find((h) => h.id === state.selectedHouseholdId) || state.households[0] || null;
+    }
+
+    function configuredPayDays() {
+      const hh = activeHousehold();
+      const raw = hh && Array.isArray(hh.payDays) && hh.payDays.length ? hh.payDays : [1, 15];
+      return [...new Set(raw.map((n) => Math.min(31, Math.max(1, Number(n) || 1))))].sort((a, b) => a - b);
+    }
+
+    function resolvePayDayBucket(entryPayDay, days) {
+      const sorted = [...days].sort((a, b) => a - b);
+      if (sorted.includes(entryPayDay)) return entryPayDay;
+      const prev = sorted.filter((d) => d <= entryPayDay);
+      return prev.length ? prev[prev.length - 1] : sorted[0];
+    }
+
+    function formatCop(value) {
+      const sign = value < 0 ? "-$ " : "$ ";
+      const abs = Math.abs(Math.round(value));
+      return sign + abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function computeMetrics(list) {
+      let totalIngresos = 0, ingresosRealizados = 0, totalGastos = 0, gastosPagados = 0, completedCount = 0;
+      list.forEach((e) => {
+        if (e.completed) completedCount++;
+        const amt = Number(e.amountCop) || 0;
+        if (e.type === "INGRESO") {
+          totalIngresos += amt;
+          if (e.completed) ingresosRealizados += amt;
+        } else {
+          totalGastos += amt;
+          if (e.completed) gastosPagados += amt;
+        }
+      });
+      return {
+        totalIngresos,
+        ingresosRealizados,
+        totalGastos,
+        gastosPagados,
+        faltaPorPagar: Math.max(0, totalGastos - gastosPagados),
+        disponible: totalIngresos - totalGastos,
+        disponibleCaja: ingresosRealizados - gastosPagados,
+        completedCount,
+        totalCount: list.length,
       };
-      state.payDayTab = state.data.payDays[0] || 1;
-      state.draftPayCount = state.data.payDaysCount || 2;
-      state.draftPayDays = [...(state.data.payDays || [1, 15])];
+    }
 
-      function uid() {
-        return "id_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-      }
+    function monthEntries() {
+      return state.entries
+        .filter((e) => Number(e.year) === state.year && Number(e.month) === state.month)
+        .sort((a, b) =>
+          (Number(!!a.completed) - Number(!!b.completed)) ||
+          (Number(a.payDay) - Number(b.payDay)) ||
+          String(a.concept || "").localeCompare(String(b.concept || ""))
+        );
+    }
 
-      function defaultSeed(year, month) {
-        const templates = [
-          { id: "tpl_1", concept: "Ingreso Quincena 1 (Hogar)", amount: 3400000, type: "INGRESO", category: "INGRESOS", payDay: 1, notes: "Nómina inicio de mes", doneDefault: true },
-          { id: "tpl_2", concept: "Arriendo / Cuota Vivienda", amount: 1450000, type: "GASTO", category: "CASA", payDay: 1, notes: "Transferencia fija mensual", doneDefault: true },
-          { id: "tpl_3", concept: "Mercado Principal", amount: 650000, type: "GASTO", category: "MERCADO", payDay: 1, notes: "Canasta familiar", doneDefault: false },
-          { id: "tpl_4", concept: "Fondo de Emergencia", amount: 350000, type: "GASTO", category: "AHORRO", payDay: 1, notes: "Ahorro programado", doneDefault: false },
-          { id: "tpl_5", concept: "Cuota Crédito Bancario", amount: 480000, type: "GASTO", category: "CREDITO", payDay: 1, notes: "Cuota fija mensual", doneDefault: false },
-          { id: "tpl_6", concept: "Ingreso Quincena 2 (Hogar)", amount: 3400000, type: "INGRESO", category: "INGRESOS", payDay: 15, notes: "Segunda quincena", doneDefault: false },
-          { id: "tpl_7", concept: "Tarjeta de Crédito (Variable)", amount: 590000, type: "GASTO", category: "CREDITO", payDay: 15, notes: "Editar según extracto del mes", doneDefault: false },
-          { id: "tpl_8", concept: "Servicios Públicos e Internet", amount: 340000, type: "GASTO", category: "CASA", payDay: 15, notes: "Energía, agua, gas y fibra", doneDefault: false },
-          { id: "tpl_9", concept: "Reposición Mercado Fresco", amount: 280000, type: "GASTO", category: "MERCADO", payDay: 15, notes: "Frutas y verduras", doneDefault: false },
-          { id: "tpl_10", concept: "Abono Extra a Capital", amount: 400000, type: "GASTO", category: "ABONOS_CAPITAL", payDay: 30, notes: "Reducción directa de deuda", doneDefault: false },
-          { id: "tpl_11", concept: "Aporte Cartera Inversión", amount: 450000, type: "GASTO", category: "INVERSIONES", payDay: 30, notes: "CDT / Fondo indexado", doneDefault: false },
-          { id: "tpl_12", concept: "Gastos Hormiga y Varios", amount: 180000, type: "GASTO", category: "AJUSTE_GASTOS", payDay: 30, notes: "Imprevistos y transporte", doneDefault: false },
-        ];
-        return {
-          accountName: "Finanzas Familiares",
-          collaborators: [],
-          payDaysCount: 2,
-          payDays: [1, 15],
-          categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
-          entries: templates.map((t) => ({
-            id: uid(),
-            concept: t.concept,
-            amount: t.amount,
-            type: t.type,
-            category: t.category,
-            payDay: t.payDay,
-            year,
-            month,
-            completed: !!t.doneDefault,
-            recurring: true,
-            notes: t.notes,
-          })),
-          templates: templates.map(({ doneDefault, ...rest }) => rest),
-        };
-      }
+    async function ensurePersonalHouseholdAndDefaults(user) {
+      const uid = user.uid;
+      const email = (user.email || "").trim().toLowerCase();
+      if (!email) throw new Error("Tu cuenta de Google no tiene un correo visible.");
 
-      function loadInitialData() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("finanzas_familiares_v1");
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed.entries) && Array.isArray(parsed.templates)) {
-              return {
-                accountName: parsed.accountName || "Finanzas Familiares",
-                collaborators: Array.isArray(parsed.collaborators) ? parsed.collaborators : [],
-                payDaysCount: parsed.payDaysCount || 2,
-                payDays: Array.isArray(parsed.payDays) && parsed.payDays.length ? parsed.payDays : [1, 15],
-                categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : DEFAULT_CATEGORIES.map((c) => ({ ...c })),
-                entries: parsed.entries,
-                templates: parsed.templates,
-              };
-            }
-          }
-        } catch (_) {}
-        const seeded = defaultSeed(now.getFullYear(), now.getMonth() + 1);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-        return seeded;
-      }
+      const hhRef = doc(db, "households", uid);
+      const snap = await getDoc(hhRef);
+      if (snap.exists()) return;
 
-      function persist() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
-      }
+      await setDoc(hhRef, {
+        ownerId: uid,
+        ownerEmail: email,
+        name: "Mi Nido Financiero",
+        memberUids: [uid],
+        memberEmails: [email],
+        payDaysCount: 2,
+        payDays: [1, 15],
+        initialized: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
 
-      function resolvePayDayBucket(entryPayDay, configuredDays) {
-        const sorted = [...configuredDays].sort((a, b) => a - b);
-        if (sorted.includes(entryPayDay)) return entryPayDay;
-        const prev = sorted.filter((d) => d <= entryPayDay);
-        return prev.length ? prev[prev.length - 1] : sorted[0];
-      }
-
-      function getCategoryById(id) {
-        return state.data.categories.find((c) => c.id === id) || { id, label: id || "General", color: "#f28c28", type: "GASTO" };
-      }
-
-      function formatCop(value) {
-        const sign = value < 0 ? "-$ " : "$ ";
-        const abs = Math.abs(Math.round(value));
-        return sign + abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-      }
-
-      function computeMetrics(list) {
-        let totalIngresos = 0, ingresosRealizados = 0, totalGastos = 0, gastosPagados = 0, completedCount = 0;
-        list.forEach((e) => {
-          if (e.completed) completedCount++;
-          if (e.type === "INGRESO") {
-            totalIngresos += e.amount;
-            if (e.completed) ingresosRealizados += e.amount;
-          } else {
-            totalGastos += e.amount;
-            if (e.completed) gastosPagados += e.amount;
-          }
+      const batch = writeBatch(db);
+      const catIds = {};
+      DEFAULT_CATEGORIES.forEach((seed) => {
+        const catRef = doc(collection(db, "households", uid, "categories"));
+        catIds[seed.name] = catRef.id;
+        batch.set(catRef, {
+          householdId: uid,
+          memberEmails: [email],
+          name: seed.name,
+          colorHex: seed.colorHex,
+          type: seed.type,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
         });
-        return {
-          totalIngresos,
-          ingresosRealizados,
-          totalGastos,
-          gastosPagados,
-          faltaPorPagar: Math.max(0, totalGastos - gastosPagados),
-          disponible: totalIngresos - totalGastos,
-          disponibleCaja: ingresosRealizados - gastosPagados,
-          completedCount,
-          totalCount: list.length,
+      });
+
+      const starters = [
+        ["Ingreso Quincena 1", 3400000, "INGRESO", "Ingresos", 1],
+        ["Arriendo / Vivienda", 1450000, "GASTO", "Casa", 1],
+        ["Mercado Principal", 650000, "GASTO", "Mercado", 1],
+        ["Fondo de Emergencia", 350000, "GASTO", "Ahorro", 1],
+        ["Ingreso Quincena 2", 3400000, "INGRESO", "Ingresos", 15],
+        ["Tarjeta de Crédito", 590000, "GASTO", "Crédito", 15],
+        ["Servicios Públicos", 340000, "GASTO", "Casa", 15],
+      ];
+
+      starters.forEach(([concept, amountCop, type, catName, payDay]) => {
+        const seed = DEFAULT_CATEGORIES.find((c) => c.name === catName) || DEFAULT_CATEGORIES[0];
+        const catId = catIds[catName] || "default";
+        const tplRef = doc(collection(db, "households", uid, "templates"));
+        batch.set(tplRef, {
+          householdId: uid,
+          memberEmails: [email],
+          concept,
+          amountCop,
+          type,
+          categoryId: catId,
+          categoryName: seed.name,
+          categoryColorHex: seed.colorHex,
+          payDay,
+          notes: "",
+          active: true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+
+        const entryRef = doc(collection(db, "households", uid, "entries"));
+        batch.set(entryRef, {
+          householdId: uid,
+          memberEmails: [email],
+          createdByUid: uid,
+          concept,
+          amountCop,
+          type,
+          categoryId: catId,
+          categoryName: seed.name,
+          categoryColorHex: seed.colorHex,
+          payDay,
+          year: state.year,
+          month: state.month,
+          completed: false,
+          recurring: true,
+          notes: "",
+          templateId: tplRef.id,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
+
+      await batch.commit();
+    }
+
+    function subscribeHouseholdChildren(householdId) {
+      clearSubListeners();
+      if (!householdId || !state.email) return;
+
+      state.unsubCategories = onSnapshot(
+        query(collection(db, "households", householdId, "categories"), where("memberEmails", "array-contains", state.email)),
+        (snap) => {
+          state.categories = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+          render();
+        }
+      );
+
+      state.unsubEntries = onSnapshot(
+        query(collection(db, "households", householdId, "entries"), where("memberEmails", "array-contains", state.email)),
+        (snap) => {
+          state.entries = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          render();
+        }
+      );
+
+      state.unsubTemplates = onSnapshot(
+        query(collection(db, "households", householdId, "templates"), where("memberEmails", "array-contains", state.email)),
+        (snap) => {
+          state.templates = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          render();
+        }
+      );
+    }
+
+    function subscribeUserHouseholds(user) {
+      clearAllListeners();
+      const email = (user.email || "").trim().toLowerCase();
+      state.email = email;
+
+      state.unsubHouseholds = onSnapshot(
+        query(collection(db, "households"), where("memberEmails", "array-contains", email)),
+        (snap) => {
+          state.households = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => Number(b.ownerId === user.uid) - Number(a.ownerId === user.uid));
+
+          const currentActive = state.households.find((h) => h.id === state.selectedHouseholdId) || state.households[0];
+          if (currentActive && currentActive.id !== state.selectedHouseholdId) {
+            state.selectedHouseholdId = currentActive.id;
+            subscribeHouseholdChildren(currentActive.id);
+          } else if (currentActive && !state.unsubEntries) {
+            subscribeHouseholdChildren(currentActive.id);
+          }
+          render();
+        }
+      );
+    }
+
+    function populateSelectors() {
+      const mSel = document.getElementById("monthSelect");
+      const ySel = document.getElementById("yearSelect");
+      mSel.innerHTML = MONTHS.map((name, i) =>
+        `<option value="${i + 1}" ${i + 1 === state.month ? "selected" : ""}>${name}</option>`
+      ).join("");
+      const years = [];
+      for (let y = 2022; y <= 2035; y++) years.push(y);
+      ySel.innerHTML = years.map((y) =>
+        `<option value="${y}" ${y === state.year ? "selected" : ""}>${y}</option>`
+      ).join("");
+    }
+
+    function render() {
+      if (!state.user) return;
+      populateSelectors();
+      const hh = activeHousehold();
+      const memberCount = hh && Array.isArray(hh.memberEmails) ? hh.memberEmails.length : 1;
+
+      document.getElementById("headerTitle").textContent = (hh && hh.name) || "Finanzas Familiares";
+      document.getElementById("headerSub").textContent = memberCount > 1
+        ? `Espacio compartido (${memberCount} correos)`
+        : state.email;
+
+      const isSettings = state.section === "SETTINGS";
+      document.getElementById("dashboardView").style.display = isSettings ? "none" : "block";
+      document.getElementById("settingsView").style.display = isSettings ? "block" : "none";
+      document.getElementById("navDashboardBtn").className = isSettings ? "btn desktop-only" : "btn btn-primary desktop-only";
+      document.getElementById("navSettingsBtn").className = isSettings ? "btn btn-primary desktop-only" : "btn desktop-only";
+      document.getElementById("mNavDashboardBtn").classList.toggle("active", !isSettings);
+      document.getElementById("mNavSettingsBtn").classList.toggle("active", isSettings);
+
+      if (isSettings) {
+        renderSettings();
+        return;
+      }
+
+      const inMonth = monthEntries();
+      const monthM = computeMetrics(inMonth);
+
+      document.getElementById("monthKpis").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label"><span class="dot" style="background:#2ea874"></span>Ingresos (${MONTHS[state.month - 1]})</div>
+          <div class="kpi-value" style="color:#2ea874">${formatCop(monthM.totalIngresos)}</div>
+          <div class="kpi-sub">Recibido: ${formatCop(monthM.ingresosRealizados)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span class="dot" style="background:#102a43"></span>Gastos (${MONTHS[state.month - 1]})</div>
+          <div class="kpi-value">${formatCop(monthM.totalGastos)}</div>
+          <div class="kpi-sub">Pagado: ${formatCop(monthM.gastosPagados)}</div>
+        </div>
+        <div class="kpi-card ${monthM.faltaPorPagar > 0 ? "pending-highlight" : ""}">
+          <div class="kpi-label"><span class="dot" style="background:${monthM.faltaPorPagar > 0 ? "#d97706" : "#2ea874"}"></span>Falta por pagar</div>
+          <div class="kpi-value" style="color:${monthM.faltaPorPagar > 0 ? "#d97706" : "#2ea874"}">${formatCop(monthM.faltaPorPagar)}</div>
+          <div class="kpi-sub">${monthM.completedCount}/${monthM.totalCount} realizados</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span class="dot" style="background:${monthM.disponible >= 0 ? "#2ea874" : "#e54868"}"></span>Disponible</div>
+          <div class="kpi-value" style="color:${monthM.disponible >= 0 ? "#2ea874" : "#e54868"}">${formatCop(monthM.disponible)}</div>
+          <div class="kpi-sub">En caja hoy: ${formatCop(monthM.disponibleCaja)}</div>
+        </div>
+      `;
+
+      const payDays = configuredPayDays();
+      if (!payDays.includes(state.payDayTab)) state.payDayTab = payDays[0];
+      const prefix = payDays.length <= 2 ? "Pago Día" : "Día";
+
+      const tabsContainer = document.getElementById("payDayTabsContainer");
+      tabsContainer.className = payDays.length >= 4 ? "segmented many-tabs" : "segmented";
+      tabsContainer.innerHTML = payDays.map((d) =>
+        `<button type="button" class="${state.payDayTab === d ? "active" : ""}" data-pay-tab="${d}">${prefix} ${d}</button>`
+      ).join("");
+      tabsContainer.querySelectorAll("[data-pay-tab]").forEach((btn) => {
+        btn.onclick = () => {
+          state.payDayTab = parseInt(btn.getAttribute("data-pay-tab"), 10);
+          render();
         };
+      });
+
+      const tabItems = inMonth.filter((e) => resolvePayDayBucket(Number(e.payDay), payDays) === state.payDayTab);
+      const tabM = computeMetrics(tabItems);
+      const tabLabel = `${prefix} ${state.payDayTab}`;
+      document.getElementById("checklistSubbar").innerHTML = `
+        <span><strong>${tabLabel}</strong> &bull; ${tabM.completedCount}/${tabM.totalCount} realizados</span>
+        <span style="color:${tabM.faltaPorPagar > 0 ? "#d97706" : "#2ea874"};font-weight:700;">
+          Falta por pagar: ${formatCop(tabM.faltaPorPagar)}
+        </span>
+      `;
+
+      const container = document.getElementById("checklistContainer");
+      const hasTemplates = state.templates.some((t) => t.active !== false);
+
+      if (inMonth.length === 0) {
+        container.innerHTML = `
+          <div class="empty-box">
+            <h3>${MONTHS[state.month - 1]} ${state.year} está vacío</h3>
+            <p>${hasTemplates ? "Carga automáticamente tus conceptos recurrentes o agrega movimientos nuevos." : "Agrega tu primer ingreso o gasto para comenzar este mes."}</p>
+            <div class="empty-actions">
+              ${hasTemplates ? `<button type="button" class="btn btn-primary" id="loadRecurringBtn">Cargar ítems recurrentes</button>` : ""}
+              <button type="button" class="btn ${hasTemplates ? "" : "btn-primary"}" id="emptyAddBtn">+ Agregar movimiento</button>
+            </div>
+          </div>
+        `;
+        if (hasTemplates) {
+          document.getElementById("loadRecurringBtn").onclick = generateRecurringForMonth;
+        }
+        document.getElementById("emptyAddBtn").onclick = () => openEditor(null);
+      } else if (tabItems.length === 0) {
+        container.innerHTML = `
+          <div class="empty-box">
+            <h3>Sin movimientos en ${tabLabel}</h3>
+            <p>Agrega un movimiento para este corte de pago.</p>
+            <div class="empty-actions">
+              <button type="button" class="btn btn-primary" id="emptyTabAddBtn">+ Agregar movimiento</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("emptyTabAddBtn").onclick = () => openEditor(null);
+      } else {
+        container.innerHTML = tabItems.map((item) => {
+          const isIncome = item.type === "INGRESO";
+          const color = isIncome ? "#2EA874" : (item.categoryColorHex || "#F28C28");
+          const sign = isIncome ? "+ " : "- ";
+          return `
+            <article class="item-card ${item.completed ? "done" : ""}">
+              <div class="item-stripe" style="background:${escapeHtml(color)}"></div>
+              <div class="item-body" data-edit-id="${item.id}">
+                <h3 class="item-title">${escapeHtml(item.concept)}</h3>
+                <div class="item-amount" style="color:${isIncome ? "#2ea874" : "var(--text)"}">
+                  ${sign}${formatCop(Number(item.amountCop) || 0)}
+                </div>
+                <div class="item-meta">
+                  <span class="badge" style="background:${escapeHtml(color)}22;">
+                    <span class="dot" style="background:${escapeHtml(color)}"></span>${escapeHtml(item.categoryName || "General")}
+                  </span>
+                  <span class="badge">Día ${Number(item.payDay) || 1}</span>
+                  ${item.recurring ? `<span class="badge">Recurrente</span>` : ""}
+                </div>
+                ${item.notes ? `<p class="item-notes">${escapeHtml(item.notes)}</p>` : ""}
+              </div>
+              <div class="item-action">
+                <button type="button" class="btn-done ${item.completed ? "checked" : ""}" data-toggle-id="${item.id}">
+                  ${item.completed ? "&#10003; Realizado" : "Realizado"}
+                </button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        container.querySelectorAll("[data-toggle-id]").forEach((btn) => {
+          btn.onclick = () => toggleDone(btn.getAttribute("data-toggle-id"));
+        });
+        container.querySelectorAll("[data-edit-id]").forEach((el) => {
+          el.onclick = () => openEditor(el.getAttribute("data-edit-id"));
+        });
       }
 
-      function monthEntries() {
-        return state.data.entries
-          .filter((e) => e.year === state.year && e.month === state.month)
-          .sort((a, b) => (a.completed - b.completed) || (a.payDay - b.payDay) || a.concept.localeCompare(b.concept));
+      renderCharts(inMonth, payDays);
+    }
+
+    function renderCharts(inMonth, payDays) {
+      if (state.chartDayFilter !== null && !payDays.includes(state.chartDayFilter)) {
+        state.chartDayFilter = null;
+      }
+      const filterContainer = document.getElementById("chartFilterContainer");
+      filterContainer.className = payDays.length >= 4 ? "segmented many-tabs" : "segmented";
+      filterContainer.innerHTML = [
+        `<button type="button" class="${state.chartDayFilter === null ? "active" : ""}" data-chart-day="">Mes</button>`,
+        ...payDays.map((d) => `<button type="button" class="${state.chartDayFilter === d ? "active" : ""}" data-chart-day="${d}">Día ${d}</button>`)
+      ].join("");
+      filterContainer.querySelectorAll("[data-chart-day]").forEach((btn) => {
+        btn.onclick = () => {
+          const raw = btn.getAttribute("data-chart-day");
+          state.chartDayFilter = raw === "" ? null : parseInt(raw, 10);
+          render();
+        };
+      });
+
+      const filtered = state.chartDayFilter === null
+        ? inMonth
+        : inMonth.filter((e) => resolvePayDayBucket(Number(e.payDay), payDays) === state.chartDayFilter);
+      const m = computeMetrics(filtered);
+
+      document.getElementById("chartScopeSummary").innerHTML = `
+        <span>Ingresos: <strong style="color:#2ea874">${formatCop(m.totalIngresos)}</strong> &bull; Gastos: <strong>${formatCop(m.totalGastos)}</strong></span>
+        <span>Falta: <strong style="color:#d97706">${formatCop(m.faltaPorPagar)}</strong> &bull; Disp: <strong style="color:${m.disponible >= 0 ? "#2ea874" : "#e54868"}">${formatCop(m.disponible)}</strong></span>
+      `;
+
+      const expenseCats = state.categories.filter((c) => c.type === "GASTO");
+      const expenses = filtered.filter((e) => e.type === "GASTO");
+      const rows = expenseCats.map((cat) => {
+        const items = expenses.filter((e) => e.categoryId === cat.id || (!e.categoryId && e.categoryName === cat.name));
+        const total = items.reduce((s, e) => s + (Number(e.amountCop) || 0), 0);
+        const paid = items.filter((e) => e.completed).reduce((s, e) => s + (Number(e.amountCop) || 0), 0);
+        return { name: cat.name, color: cat.colorHex || "#F28C28", total, paid };
+      }).sort((a, b) => b.total - a.total);
+
+      const maxCat = Math.max(1, ...rows.map((r) => r.total));
+      document.getElementById("categoryChart").innerHTML = rows.map((r) => {
+        const totalPct = Math.round((r.total / maxCat) * 100);
+        const paidPct = Math.round((r.paid / maxCat) * 100);
+        return `
+          <div>
+            <div class="cat-row-head">
+              <span class="cat-name"><span class="dot" style="background:${escapeHtml(r.color)}"></span>${escapeHtml(r.name)}</span>
+              <span style="font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;">${formatCop(r.total)}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-alloc" style="width:${totalPct}%;background:${escapeHtml(r.color)}"></div>
+              <div class="bar-paid" style="width:${paidPct}%;background:${escapeHtml(r.color)}"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("annualTitle").textContent = `Resumen Anual ${state.year} (12 meses)`;
+      const annual = Array.from({ length: 12 }, (_, i) => {
+        const monthNum = i + 1;
+        const items = state.entries.filter((e) => Number(e.year) === state.year && Number(e.month) === monthNum);
+        const inc = items.filter((e) => e.type === "INGRESO").reduce((s, e) => s + (Number(e.amountCop) || 0), 0);
+        const exp = items.filter((e) => e.type === "GASTO").reduce((s, e) => s + (Number(e.amountCop) || 0), 0);
+        return { monthNum, short: MONTHS_SHORT[i], inc, exp };
+      });
+
+      const maxAnnual = Math.max(1, ...annual.flatMap((a) => [a.inc, a.exp]));
+      const compactMonthLabels = window.innerWidth <= 420;
+      document.getElementById("annualChart").innerHTML = annual.map((a) => {
+        const incH = a.inc > 0 ? Math.max(4, Math.round((a.inc / maxAnnual) * 100)) : 0;
+        const expH = a.exp > 0 ? Math.max(4, Math.round((a.exp / maxAnnual) * 100)) : 0;
+        const lbl = compactMonthLabels ? a.short.slice(0, 1) : a.short;
+        return `
+          <div class="month-col ${a.monthNum === state.month ? "current" : ""}" title="${MONTHS[a.monthNum - 1]}: Ingresos ${formatCop(a.inc)} / Gastos ${formatCop(a.exp)}">
+            <div class="pair-bars">
+              <div class="vbar" style="height:${incH}%;background:#2ea874;"></div>
+              <div class="vbar" style="height:${expH}%;background:#102a43;"></div>
+            </div>
+            <span class="month-lbl">${lbl}</span>
+          </div>
+        `;
+      }).join("");
+
+      const totInc = annual.reduce((s, a) => s + a.inc, 0);
+      const totExp = annual.reduce((s, a) => s + a.exp, 0);
+      const bal = totInc - totExp;
+      document.getElementById("annualTotals").innerHTML = `
+        <span>Total ${state.year}: <strong style="color:#2ea874">${formatCop(totInc)}</strong> / <strong>${formatCop(totExp)}</strong></span>
+        <span>Balance: <strong style="color:${bal >= 0 ? "#2ea874" : "#e54868"}">${formatCop(bal)}</strong></span>
+      `;
+    }
+
+    function renderSettings() {
+      const hh = activeHousehold();
+      document.getElementById("activeAccountEmail").textContent = `Sesión iniciada como ${state.email}`;
+
+      const switcher = document.getElementById("householdSwitcher");
+      if (state.households.length > 1) {
+        switcher.innerHTML = `<label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:6px;">Espacio financiero activo</label>` +
+          state.households.map((h) => `
+            <div class="cat-list-item" style="cursor:pointer;border:1px solid ${h.id === (hh && hh.id) ? "#102a43" : "transparent"};" data-switch-hh="${h.id}">
+              <span><strong>${escapeHtml(h.name)}</strong> <small style="color:var(--muted)">(${h.ownerId === state.user.uid ? "Tuyo" : "Compartido por " + escapeHtml(h.ownerEmail)})</small></span>
+              <span>${h.id === (hh && hh.id) ? "&#10003;" : ""}</span>
+            </div>
+          `).join("");
+        switcher.querySelectorAll("[data-switch-hh]").forEach((el) => {
+          el.onclick = () => {
+            const id = el.getAttribute("data-switch-hh");
+            if (id && id !== state.selectedHouseholdId) {
+              state.selectedHouseholdId = id;
+              subscribeHouseholdChildren(id);
+              render();
+            }
+          };
+        });
+      } else {
+        switcher.innerHTML = "";
       }
 
-      function populateSelectors() {
-        const mSel = document.getElementById("monthSelect");
-        const ySel = document.getElementById("yearSelect");
-        mSel.innerHTML = MONTHS.map((name, i) =>
-          `<option value="${i + 1}" ${i + 1 === state.month ? "selected" : ""}>${name}</option>`
-        ).join("");
-        const years = [];
-        for (let y = 2022; y <= 2035; y++) years.push(y);
-        ySel.innerHTML = years.map((y) =>
-          `<option value="${y}" ${y === state.year ? "selected" : ""}>${y}</option>`
-        ).join("");
-      }
+      document.getElementById("sAccountName").value = (hh && hh.name) || "Mi Nido Financiero";
+      const isOwner = hh && hh.ownerId === state.user.uid;
+      document.getElementById("shareSectionWrap").style.display = isOwner ? "block" : "none";
 
-      function render() {
-        populateSelectors();
-        document.getElementById("headerTitle").textContent = state.data.accountName || "Finanzas Familiares";
-        document.getElementById("headerSub").textContent = state.data.collaborators.length
-          ? `Compartido (${state.data.collaborators.length + 1} correos)`
-          : "Control por fecha de pago en COP";
+      const members = (hh && Array.isArray(hh.memberEmails)) ? hh.memberEmails : [state.email];
+      document.getElementById("collabList").innerHTML = members.map((email) => {
+        const isOwnerEmail = hh && email.toLowerCase() === String(hh.ownerEmail || "").toLowerCase();
+        return `
+          <div class="cat-list-item">
+            <span style="word-break:break-all;">${escapeHtml(email)} ${isOwnerEmail ? `<small style="color:#2ea874;font-weight:700;">(Propietario)</small>` : ""}</span>
+            ${(isOwner && !isOwnerEmail) ? `<button type="button" class="btn btn-danger" style="min-height:36px;padding:4px 10px;" data-del-collab="${escapeHtml(email)}">Quitar</button>` : ""}
+          </div>
+        `;
+      }).join("");
+      document.querySelectorAll("[data-del-collab]").forEach((btn) => {
+        btn.onclick = () => removeCollaboratorEmail(btn.getAttribute("data-del-collab"));
+      });
 
-        const isSettings = state.section === "SETTINGS";
-        document.getElementById("dashboardView").style.display = isSettings ? "none" : "block";
-        document.getElementById("settingsView").style.display = isSettings ? "block" : "none";
-        document.getElementById("fabAddBtn").style.display = isSettings ? "none" : "inline-flex";
-        document.getElementById("navDashboardBtn").className = isSettings ? "btn" : "btn btn-primary";
-        document.getElementById("navSettingsBtn").className = isSettings ? "btn btn-primary" : "btn";
-
-        if (isSettings) {
+      // Pay days buttons
+      document.querySelectorAll("#payCountButtons [data-count]").forEach((btn) => {
+        const count = parseInt(btn.getAttribute("data-count"), 10);
+        btn.classList.toggle("active", state.draftPayCount === count);
+        btn.onclick = () => {
+          state.draftPayCount = count;
+          if (count === 1) state.draftPayDays = [state.draftPayDays[0] || 1];
+          else if (count === 2) {
+            const first = state.draftPayDays[0] || 1;
+            const second = state.draftPayDays[1] && state.draftPayDays[1] !== first ? state.draftPayDays[1] : (first === 15 ? 1 : 15);
+            state.draftPayDays = [first, second];
+          } else {
+            const base = [...new Set([...state.draftPayDays, 1, 8, 15, 22])].slice(0, 4);
+            state.draftPayDays = base.length === 4 ? base.sort((a, b) => a - b) : [1, 8, 15, 22];
+          }
           renderSettings();
+        };
+      });
+
+      const slotsEl = document.getElementById("payDaySlotsContainer");
+      slotsEl.innerHTML = state.draftPayDays.map((dayVal, idx) => {
+        const opts = Array.from({ length: 31 }, (_, i) => i + 1)
+          .map((d) => `<option value="${d}" ${d === dayVal ? "selected" : ""}>Día ${d}</option>`)
+          .join("");
+        return `
+          <div class="field" style="margin-bottom:0;">
+            <label>Corte ${idx + 1}</label>
+            <select data-pay-slot="${idx}">${opts}</select>
+          </div>
+        `;
+      }).join("");
+      slotsEl.querySelectorAll("[data-pay-slot]").forEach((sel) => {
+        sel.onchange = (e) => {
+          const idx = parseInt(sel.getAttribute("data-pay-slot"), 10);
+          state.draftPayDays[idx] = parseInt(e.target.value, 10);
+        };
+      });
+
+      // Color swatches
+      document.getElementById("colorSwatches").innerHTML = SWATCHES.map((hex) => `
+        <button type="button" class="swatch-btn ${state.selectedColor === hex ? "selected" : ""}" style="background:${hex}" data-swatch="${hex}" aria-label="Color ${hex}"></button>
+      `).join("");
+      document.querySelectorAll("[data-swatch]").forEach((btn) => {
+        btn.onclick = () => {
+          state.selectedColor = btn.getAttribute("data-swatch");
+          renderSettings();
+        };
+      });
+
+      // Categories list
+      document.getElementById("categoriesList").innerHTML = state.categories.map((c) => `
+        <div class="cat-list-item">
+          <span class="cat-name"><span class="dot" style="background:${escapeHtml(c.colorHex)}"></span>${escapeHtml(c.name)} <small style="color:var(--muted)">(${c.type === "INGRESO" ? "Ingreso" : "Gasto"})</small></span>
+          ${state.categories.length > 1 ? `<button type="button" class="btn btn-danger" style="min-height:36px;padding:4px 10px;" data-del-cat="${c.id}">Eliminar</button>` : ""}
+        </div>
+      `).join("");
+      document.querySelectorAll("[data-del-cat]").forEach((btn) => {
+        btn.onclick = async () => {
+          const catId = btn.getAttribute("data-del-cat");
+          const currentHh = activeHousehold();
+          if (!currentHh || !catId) return;
+          await deleteDoc(doc(db, "households", currentHh.id, "categories", catId));
+        };
+      });
+    }
+
+    async function toggleDone(entryId) {
+      const hh = activeHousehold();
+      const entry = state.entries.find((e) => e.id === entryId);
+      if (!hh || !entry) return;
+      await updateDoc(doc(db, "households", hh.id, "entries", entryId), {
+        completed: !entry.completed,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    async function generateRecurringForMonth() {
+      const hh = activeHousehold();
+      if (!hh) return;
+      const inMonth = monthEntries();
+      const existingTplIds = new Set(inMonth.map((e) => e.templateId).filter(Boolean));
+      const existingKeys = new Set(inMonth.map((e) => `${String(e.concept || "").toLowerCase()}|${e.payDay}`));
+
+      const toAdd = state.templates.filter((t) =>
+        t.active !== false &&
+        !existingTplIds.has(t.id) &&
+        !existingKeys.has(`${String(t.concept || "").toLowerCase()}|${t.payDay}`)
+      );
+
+      if (!toAdd.length) {
+        alert("Todos los conceptos recurrentes activos ya están cargados en este mes.");
+        return;
+      }
+
+      const batch = writeBatch(db);
+      toAdd.forEach((tpl) => {
+        const ref = doc(collection(db, "households", hh.id, "entries"));
+        batch.set(ref, {
+          householdId: hh.id,
+          memberEmails: hh.memberEmails,
+          createdByUid: state.user.uid,
+          concept: tpl.concept,
+          amountCop: Number(tpl.amountCop) || 0,
+          type: tpl.type,
+          categoryId: tpl.categoryId,
+          categoryName: tpl.categoryName,
+          categoryColorHex: tpl.categoryColorHex,
+          payDay: Number(tpl.payDay) || 1,
+          year: state.year,
+          month: state.month,
+          completed: false,
+          recurring: true,
+          notes: tpl.notes || "",
+          templateId: tpl.id,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
+      await batch.commit();
+    }
+
+    async function updateCollaborators(newEmails) {
+      const hh = activeHousehold();
+      if (!hh || hh.ownerId !== state.user.uid) return;
+      const normalized = [...new Set([
+        String(hh.ownerEmail || state.email).trim().toLowerCase(),
+        ...newEmails.map((e) => String(e || "").trim().toLowerCase())
+      ])].filter((e) => e && e.includes("@"));
+      if (normalized.length > 10) {
+        alert("Máximo 10 correos por espacio compartido.");
+        return;
+      }
+
+      await updateDoc(doc(db, "households", hh.id), {
+        memberEmails: normalized,
+        updatedAt: serverTimestamp(),
+      });
+
+      const [catsSnap, entriesSnap, tplsSnap] = await Promise.all([
+        getDocs(query(collection(db, "households", hh.id, "categories"), where("memberEmails", "array-contains", state.email))),
+        getDocs(query(collection(db, "households", hh.id, "entries"), where("memberEmails", "array-contains", state.email))),
+        getDocs(query(collection(db, "households", hh.id, "templates"), where("memberEmails", "array-contains", state.email))),
+      ]);
+      const refs = [...catsSnap.docs, ...entriesSnap.docs, ...tplsSnap.docs].map((d) => d.ref);
+      for (let i = 0; i < refs.length; i += 400) {
+        const batch = writeBatch(db);
+        refs.slice(i, i + 400).forEach((ref) => {
+          batch.update(ref, { memberEmails: normalized, updatedAt: serverTimestamp() });
+        });
+        await batch.commit();
+      }
+    }
+
+    async function removeCollaboratorEmail(email) {
+      const hh = activeHousehold();
+      if (!hh) return;
+      await updateCollaborators((hh.memberEmails || []).filter((e) => e.toLowerCase() !== email.toLowerCase()));
+    }
+
+    function exportCsv(entries, filename) {
+      const lines = ["\uFEFFsep=;", "Año;Mes;Día de Pago;Concepto;Tipo;Categoría;Monto (COP);Estado;Recurrente;Notas"];
+      entries.forEach((e) => {
+        const q = (v) => '"' + String(v || "").replace(/"/g, '""') + '"';
+        lines.push([
+          e.year,
+          q(MONTHS[(Number(e.month) || 1) - 1] || e.month),
+          e.payDay,
+          q(e.concept),
+          q(e.type === "INGRESO" ? "Ingreso" : "Gasto"),
+          q(e.categoryName || "General"),
+          Number(e.amountCop) || 0,
+          e.completed ? "Realizado" : "Pendiente",
+          e.recurring ? "Sí" : "No",
+          q(e.notes)
+        ].join(";"));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function populateCategorySelect(type, selectedCatId) {
+      const sel = document.getElementById("fCategory");
+      const filtered = state.categories.filter((c) => c.type === type);
+      const list = filtered.length ? filtered : state.categories;
+      sel.innerHTML = list.map((c) =>
+        `<option value="${c.id}" ${c.id === selectedCatId ? "selected" : ""}>${escapeHtml(c.name)}</option>`
+      ).join("");
+    }
+
+    function populatePayDaySelect(selectedDay) {
+      const sel = document.getElementById("fPayDay");
+      sel.innerHTML = Array.from({ length: 31 }, (_, i) => i + 1)
+        .map((d) => `<option value="${d}" ${d === selectedDay ? "selected" : ""}>Día ${d}</option>`)
+        .join("");
+    }
+
+    function openEditor(id) {
+      state.editingId = id;
+      const entry = id ? state.entries.find((e) => e.id === id) : null;
+      document.getElementById("modalTitle").textContent = entry ? "Editar movimiento" : "Nuevo movimiento";
+      const type = entry ? entry.type : "GASTO";
+      document.getElementById("fType").value = type;
+      populatePayDaySelect(entry ? Number(entry.payDay) : state.payDayTab);
+      document.getElementById("fConcept").value = entry ? (entry.concept || "") : "";
+      document.getElementById("fAmount").value = entry ? String(entry.amountCop || "") : "";
+      document.getElementById("fNotes").value = entry ? (entry.notes || "") : "";
+      document.getElementById("fRecurring").checked = entry ? !!entry.recurring : true;
+      const fallbackCat = state.categories.find((c) => c.type === type) || state.categories[0];
+      populateCategorySelect(type, entry ? entry.categoryId : (fallbackCat && fallbackCat.id));
+      document.getElementById("deleteBtn").style.display = entry ? "inline-flex" : "none";
+      document.getElementById("editorModal").classList.add("open");
+    }
+
+    function closeEditor() {
+      document.getElementById("editorModal").classList.remove("open");
+      state.editingId = null;
+    }
+
+    // Google Sign-In Flow
+    async function startGoogleSignIn() {
+      const btn = document.getElementById("googleSignInBtn");
+      const lbl = document.getElementById("googleSignInBtnLabel");
+      hideAuthError();
+      btn.disabled = true;
+      lbl.textContent = "Conectando con Google...";
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          await signInWithRedirect(auth, googleProvider);
           return;
         }
-
-        const inMonth = monthEntries();
-        const monthM = computeMetrics(inMonth);
-
-        document.getElementById("monthKpis").innerHTML = `
-          <div class="kpi-card">
-            <div class="kpi-label"><span class="dot" style="background:#2ea874"></span>Ingresos (${MONTHS[state.month - 1]})</div>
-            <div class="kpi-value" style="color:#2ea874">${formatCop(monthM.totalIngresos)}</div>
-            <div class="kpi-sub">Recibido: ${formatCop(monthM.ingresosRealizados)}</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label"><span class="dot" style="background:#102a43"></span>Gastos (${MONTHS[state.month - 1]})</div>
-            <div class="kpi-value">${formatCop(monthM.totalGastos)}</div>
-            <div class="kpi-sub">Pagado: ${formatCop(monthM.gastosPagados)}</div>
-          </div>
-          <div class="kpi-card ${monthM.faltaPorPagar > 0 ? "pending-highlight" : ""}">
-            <div class="kpi-label"><span class="dot" style="background:${monthM.faltaPorPagar > 0 ? "#d97706" : "#2ea874"}"></span>Falta por pagar</div>
-            <div class="kpi-value" style="color:${monthM.faltaPorPagar > 0 ? "#d97706" : "#2ea874"}">${formatCop(monthM.faltaPorPagar)}</div>
-            <div class="kpi-sub">${monthM.completedCount}/${monthM.totalCount} realizados</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label"><span class="dot" style="background:${monthM.disponible >= 0 ? "#2ea874" : "#e54868"}"></span>Disponible</div>
-            <div class="kpi-value" style="color:${monthM.disponible >= 0 ? "#2ea874" : "#e54868"}">${formatCop(monthM.disponible)}</div>
-            <div class="kpi-sub">En caja hoy: ${formatCop(monthM.disponibleCaja)}</div>
-          </div>
-        `;
-
-        const payDays = [...state.data.payDays].sort((a, b) => a - b);
-        if (!payDays.includes(state.payDayTab)) state.payDayTab = payDays[0];
-        const prefix = payDays.length <= 2 ? "Pago Día" : "Día";
-
-        const tabsContainer = document.getElementById("payDayTabsContainer");
-        tabsContainer.innerHTML = payDays.map((d) =>
-          `<button type="button" class="${state.payDayTab === d ? "active" : ""}" data-pay-tab="${d}">${prefix} ${d}</button>`
-        ).join("");
-        tabsContainer.querySelectorAll("[data-pay-tab]").forEach((btn) => {
-          btn.onclick = () => {
-            state.payDayTab = parseInt(btn.getAttribute("data-pay-tab"), 10);
-            render();
-          };
-        });
-
-        const tabItems = inMonth.filter((e) => resolvePayDayBucket(e.payDay, payDays) === state.payDayTab);
-        const tabM = computeMetrics(tabItems);
-        const tabLabel = `${prefix} ${state.payDayTab}`;
-        document.getElementById("checklistSubbar").innerHTML = `
-          <span><strong>${tabLabel}</strong> &bull; ${tabM.completedCount}/${tabM.totalCount} realizados</span>
-          <span style="color:${tabM.faltaPorPagar > 0 ? "#d97706" : "#2ea874"};font-weight:700;">
-            Falta por pagar: ${formatCop(tabM.faltaPorPagar)}
-          </span>
-        `;
-
-        const container = document.getElementById("checklistContainer");
-        if (inMonth.length === 0) {
-          container.innerHTML = `
-            <div class="empty-box">
-              <h3>${MONTHS[state.month - 1]} ${state.year} está vacío</h3>
-              <p>Carga automáticamente tus conceptos recurrentes para este mes o agrega movimientos nuevos.</p>
-              <div class="empty-actions">
-                <button type="button" class="btn btn-primary" id="loadRecurringBtn">Cargar ítems recurrentes</button>
-                <button type="button" class="btn" id="emptyAddBtn">+ Agregar movimiento</button>
-              </div>
-            </div>
-          `;
-          document.getElementById("loadRecurringBtn").onclick = generateRecurringForMonth;
-          document.getElementById("emptyAddBtn").onclick = () => openEditor(null);
-        } else if (tabItems.length === 0) {
-          container.innerHTML = `
-            <div class="empty-box">
-              <h3>Sin movimientos en ${tabLabel}</h3>
-              <p>Agrega un movimiento para este corte de pago.</p>
-              <div class="empty-actions">
-                <button type="button" class="btn btn-primary" id="emptyTabAddBtn">+ Agregar movimiento</button>
-              </div>
-            </div>
-          `;
-          document.getElementById("emptyTabAddBtn").onclick = () => openEditor(null);
-        } else {
-          container.innerHTML = tabItems.map((item) => {
-            const cat = getCategoryById(item.category);
-            const color = item.type === "INGRESO" ? "#2ea874" : cat.color;
-            const sign = item.type === "INGRESO" ? "+ " : "- ";
-            return `
-              <article class="item-card ${item.completed ? "done" : ""}">
-                <div class="item-stripe" style="background:${color}"></div>
-                <div class="item-body" data-edit-id="${item.id}">
-                  <h3 class="item-title">${escapeHtml(item.concept)}</h3>
-                  <div class="item-amount" style="color:${item.type === "INGRESO" ? "#2ea874" : "var(--text)"}">
-                    ${sign}${formatCop(item.amount)}
-                  </div>
-                  <div class="item-meta">
-                    <span class="badge" style="background:${color}22;">
-                      <span class="dot" style="background:${color}"></span>${escapeHtml(cat.label)}
-                    </span>
-                    <span class="badge">Día ${item.payDay}</span>
-                    ${item.recurring ? `<span class="badge">Recurrente</span>` : ""}
-                  </div>
-                  ${item.notes ? `<p class="item-notes">${escapeHtml(item.notes)}</p>` : ""}
-                </div>
-                <div class="item-action">
-                  <button type="button" class="btn-done ${item.completed ? "checked" : ""}" data-toggle-id="${item.id}">
-                    ${item.completed ? "&#10003; Realizado" : "Realizado"}
-                  </button>
-                </div>
-              </article>
-            `;
-          }).join("");
-
-          container.querySelectorAll("[data-toggle-id]").forEach((btn) => {
-            btn.onclick = () => toggleDone(btn.getAttribute("data-toggle-id"));
-          });
-          container.querySelectorAll("[data-edit-id]").forEach((el) => {
-            el.onclick = () => openEditor(el.getAttribute("data-edit-id"));
-          });
+        if (err && err.code === "auth/unauthorized-domain") {
+          showAuthError(
+            `El dominio "${window.location.hostname}" aún no está autorizado en Firebase Authentication. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
+          );
+        } else if (err && err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") {
+          showAuthError(err.message || "No se pudo iniciar sesión con Google.");
         }
+      } finally {
+        btn.disabled = false;
+        lbl.textContent = "Continuar con Google";
+      }
+    }
 
-        renderCharts(inMonth, payDays);
+    document.getElementById("googleSignInBtn").onclick = startGoogleSignIn;
+
+    getRedirectResult(auth).catch((err) => {
+      if (err && err.code === "auth/unauthorized-domain") {
+        showAuthError(
+          `El dominio "${window.location.hostname}" aún no está autorizado en Firebase Authentication. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else if (err) {
+        showAuthError(err.message || "Error completando acceso con Google.");
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      document.getElementById("authLoadingView").style.display = "none";
+      if (!user) {
+        state.user = null;
+        state.households = [];
+        state.categories = [];
+        state.entries = [];
+        state.templates = [];
+        clearAllListeners();
+        document.getElementById("appRoot").style.display = "none";
+        document.getElementById("mobileBottomNav").style.display = "none";
+        document.getElementById("authGateView").style.display = "flex";
+        return;
       }
 
-      function renderCharts(inMonth, payDays) {
-        if (state.chartDayFilter !== null && !payDays.includes(state.chartDayFilter)) {
-          state.chartDayFilter = null;
-        }
-        const filterContainer = document.getElementById("chartFilterContainer");
-        filterContainer.innerHTML = [
-          `<button type="button" class="${state.chartDayFilter === null ? "active" : ""}" data-chart-day="">Mes</button>`,
-          ...payDays.map((d) => `<button type="button" class="${state.chartDayFilter === d ? "active" : ""}" data-chart-day="${d}">Día ${d}</button>`)
-        ].join("");
-        filterContainer.querySelectorAll("[data-chart-day]").forEach((btn) => {
-          btn.onclick = () => {
-            const raw = btn.getAttribute("data-chart-day");
-            state.chartDayFilter = raw === "" ? null : parseInt(raw, 10);
-            render();
-          };
-        });
+      state.user = user;
+      state.selectedHouseholdId = user.uid;
+      document.getElementById("authGateView").style.display = "none";
+      document.getElementById("appRoot").style.display = "block";
+      document.getElementById("mobileBottomNav").style.display = "";
 
-        const filtered = state.chartDayFilter === null
-          ? inMonth
-          : inMonth.filter((e) => resolvePayDayBucket(e.payDay, payDays) === state.chartDayFilter);
-        const m = computeMetrics(filtered);
-
-        document.getElementById("chartScopeSummary").innerHTML = `
-          <span>Ingresos: <strong style="color:#2ea874">${formatCop(m.totalIngresos)}</strong> &bull; Gastos: <strong>${formatCop(m.totalGastos)}</strong></span>
-          <span>Falta: <strong style="color:#d97706">${formatCop(m.faltaPorPagar)}</strong> &bull; Disp: <strong style="color:${m.disponible >= 0 ? "#2ea874" : "#e54868"}">${formatCop(m.disponible)}</strong></span>
-        `;
-
-        const expenseCats = state.data.categories.filter((c) => c.type === "GASTO");
-        const rows = expenseCats.map((cat) => {
-          const items = filtered.filter((e) => e.type === "GASTO" && e.category === cat.id);
-          const total = items.reduce((s, e) => s + e.amount, 0);
-          const paid = items.filter((e) => e.completed).reduce((s, e) => s + e.amount, 0);
-          return { ...cat, total, paid };
-        }).sort((a, b) => b.total - a.total);
-
-        const maxCat = Math.max(1, ...rows.map((r) => r.total));
-        document.getElementById("categoryChart").innerHTML = rows.map((r) => {
-          const totalPct = Math.round((r.total / maxCat) * 100);
-          const paidPct = Math.round((r.paid / maxCat) * 100);
-          return `
-            <div>
-              <div class="cat-row-head">
-                <span class="cat-name"><span class="dot" style="background:${r.color}"></span>${escapeHtml(r.label)}</span>
-                <span style="font-variant-numeric:tabular-nums;font-weight:600;">${formatCop(r.total)}</span>
-              </div>
-              <div class="bar-track">
-                <div class="bar-alloc" style="width:${totalPct}%;background:${r.color}"></div>
-                <div class="bar-paid" style="width:${paidPct}%;background:${r.color}"></div>
-              </div>
-            </div>
-          `;
-        }).join("");
-
-        document.getElementById("annualTitle").textContent = `Resumen Anual ${state.year} (12 meses)`;
-        const annual = Array.from({ length: 12 }, (_, i) => {
-          const monthNum = i + 1;
-          const items = state.data.entries.filter((e) => e.year === state.year && e.month === monthNum);
-          const inc = items.filter((e) => e.type === "INGRESO").reduce((s, e) => s + e.amount, 0);
-          const exp = items.filter((e) => e.type === "GASTO").reduce((s, e) => s + e.amount, 0);
-          return { monthNum, short: MONTHS_SHORT[i], inc, exp };
-        });
-
-        const maxAnnual = Math.max(1, ...annual.flatMap((a) => [a.inc, a.exp]));
-        document.getElementById("annualChart").innerHTML = annual.map((a) => {
-          const incH = a.inc > 0 ? Math.max(4, Math.round((a.inc / maxAnnual) * 100)) : 0;
-          const expH = a.exp > 0 ? Math.max(4, Math.round((a.exp / maxAnnual) * 100)) : 0;
-          return `
-            <div class="month-col ${a.monthNum === state.month ? "current" : ""}" title="${MONTHS[a.monthNum - 1]}: Ingresos ${formatCop(a.inc)} / Gastos ${formatCop(a.exp)}">
-              <div class="pair-bars">
-                <div class="vbar" style="height:${incH}%;background:#2ea874;"></div>
-                <div class="vbar" style="height:${expH}%;background:#102a43;"></div>
-              </div>
-              <span class="month-lbl">${a.short}</span>
-            </div>
-          `;
-        }).join("");
-
-        const totInc = annual.reduce((s, a) => s + a.inc, 0);
-        const totExp = annual.reduce((s, a) => s + a.exp, 0);
-        const bal = totInc - totExp;
-        document.getElementById("annualTotals").innerHTML = `
-          <span>Total ${state.year}: <strong style="color:#2ea874">${formatCop(totInc)}</strong> / <strong>${formatCop(totExp)}</strong></span>
-          <span>Balance: <strong style="color:${bal >= 0 ? "#2ea874" : "#e54868"}">${formatCop(bal)}</strong></span>
-        `;
+      try {
+        await ensurePersonalHouseholdAndDefaults(user);
+        subscribeUserHouseholds(user);
+      } catch (err) {
+        alert("No se pudo cargar tu cuenta financiera: " + (err.message || err));
       }
+    });
 
-      function renderSettings() {
-        document.getElementById("sAccountName").value = state.data.accountName || "Finanzas Familiares";
-        document.getElementById("collabList").innerHTML = state.data.collaborators.map((email, idx) => `
-          <div class="cat-list-item">
-            <span>${escapeHtml(email)}</span>
-            <button type="button" class="btn btn-danger" style="min-height:32px;padding:4px 10px;" data-del-collab="${idx}">Quitar</button>
-          </div>
-        `).join("");
-        document.querySelectorAll("[data-del-collab]").forEach((b) => {
-          b.onclick = () => {
-            const idx = parseInt(b.getAttribute("data-del-collab"), 10);
-            state.data.collaborators.splice(idx, 1);
-            persist();
-            render();
-          };
-        });
+    // Event Wiring
+    document.getElementById("monthSelect").onchange = (e) => {
+      state.month = parseInt(e.target.value, 10);
+      render();
+    };
+    document.getElementById("yearSelect").onchange = (e) => {
+      state.year = parseInt(e.target.value, 10);
+      render();
+    };
+    document.getElementById("prevMonthBtn").onclick = () => {
+      if (state.month === 1) { state.month = 12; state.year--; } else { state.month--; }
+      render();
+    };
+    document.getElementById("nextMonthBtn").onclick = () => {
+      if (state.month === 12) { state.month = 1; state.year++; } else { state.month++; }
+      render();
+    };
 
-        // Pay days count buttons
-        document.querySelectorAll("#payCountButtons [data-count]").forEach((btn) => {
-          const count = parseInt(btn.getAttribute("data-count"), 10);
-          btn.classList.toggle("active", state.draftPayCount === count);
-          btn.onclick = () => {
-            state.draftPayCount = count;
-            if (count === 1) state.draftPayDays = [state.draftPayDays[0] || 1];
-            else if (count === 2) state.draftPayDays = [state.draftPayDays[0] || 1, state.draftPayDays[1] || 15];
-            else {
-              const base = [...new Set([...state.draftPayDays, 1, 8, 15, 22])].slice(0, 4);
-              state.draftPayDays = base.length === 4 ? base.sort((a, b) => a - b) : [1, 8, 15, 22];
-            }
-            renderSettings();
-          };
-        });
-
-        const slotsEl = document.getElementById("payDaySlotsContainer");
-        slotsEl.innerHTML = state.draftPayDays.map((dayVal, idx) => {
-          const opts = Array.from({ length: 31 }, (_, i) => i + 1)
-            .map((d) => `<option value="${d}" ${d === dayVal ? "selected" : ""}>Día ${d}</option>`)
-            .join("");
-          return `
-            <div class="field" style="margin-bottom:0;">
-              <label>Corte ${idx + 1}</label>
-              <select data-pay-slot="${idx}">${opts}</select>
-            </div>
-          `;
-        }).join("");
-        slotsEl.querySelectorAll("[data-pay-slot]").forEach((sel) => {
-          sel.onchange = (e) => {
-            const idx = parseInt(sel.getAttribute("data-pay-slot"), 10);
-            state.draftPayDays[idx] = parseInt(e.target.value, 10);
-          };
-        });
-
-        // Color swatches
-        document.getElementById("colorSwatches").innerHTML = SWATCHES.map((hex) => `
-          <button type="button" class="swatch-btn ${state.selectedColor === hex ? "selected" : ""}" style="background:${hex}" data-swatch="${hex}" aria-label="Color ${hex}"></button>
-        `).join("");
-        document.querySelectorAll("[data-swatch]").forEach((btn) => {
-          btn.onclick = () => {
-            state.selectedColor = btn.getAttribute("data-swatch");
-            renderSettings();
-          };
-        });
-
-        // Categories list
-        document.getElementById("categoriesList").innerHTML = state.data.categories.map((c) => `
-          <div class="cat-list-item">
-            <span class="cat-name"><span class="dot" style="background:${c.color}"></span>${escapeHtml(c.label)} <small style="color:var(--muted)">(${c.type === "INGRESO" ? "Ingreso" : "Gasto"})</small></span>
-            ${state.data.categories.length > 1 ? `<button type="button" class="btn btn-danger" style="min-height:32px;padding:4px 10px;" data-del-cat="${c.id}">Eliminar</button>` : ""}
-          </div>
-        `).join("");
-        document.querySelectorAll("[data-del-cat]").forEach((btn) => {
-          btn.onclick = () => {
-            const id = btn.getAttribute("data-del-cat");
-            state.data.categories = state.data.categories.filter((c) => c.id !== id);
-            persist();
-            renderSettings();
-          };
-        });
+    function openSection(section) {
+      if (section === "SETTINGS") {
+        const hh = activeHousehold();
+        state.draftPayCount = (hh && Number(hh.payDaysCount)) || 2;
+        state.draftPayDays = [...configuredPayDays()];
       }
+      state.section = section;
+      render();
+    }
 
-      function exportCsv(entries, filename) {
-        const lines = ["\uFEFFsep=;", "Año;Mes;Día de Pago;Concepto;Tipo;Categoría;Monto (COP);Estado;Recurrente;Notas"];
-        entries.forEach((e) => {
-          const cat = getCategoryById(e.category);
-          const q = (v) => '"' + String(v || "").replace(/"/g, '""') + '"';
-          lines.push([
-            e.year,
-            q(MONTHS[e.month - 1] || e.month),
-            e.payDay,
-            q(e.concept),
-            q(e.type === "INGRESO" ? "Ingreso" : "Gasto"),
-            q(cat.label),
-            e.amount,
-            e.completed ? "Realizado" : "Pendiente",
-            e.recurring ? "Sí" : "No",
-            q(e.notes)
-          ].join(";"));
-        });
-        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = filename;
-        a.click();
-        URL.revokeObjectURL(a.href);
+    document.getElementById("navDashboardBtn").onclick = () => openSection("DASHBOARD");
+    document.getElementById("navSettingsBtn").onclick = () => openSection("SETTINGS");
+    document.getElementById("mNavDashboardBtn").onclick = () => openSection("DASHBOARD");
+    document.getElementById("mNavSettingsBtn").onclick = () => openSection("SETTINGS");
+    document.getElementById("mNavAddBtn").onclick = () => openEditor(null);
+    document.getElementById("addBtn").onclick = () => openEditor(null);
+    document.getElementById("cancelBtn").onclick = closeEditor;
+
+    document.getElementById("fType").onchange = (e) => {
+      const t = e.target.value;
+      const first = state.categories.find((c) => c.type === t) || state.categories[0];
+      populateCategorySelect(t, first ? first.id : "");
+    };
+
+    document.getElementById("deleteBtn").onclick = async () => {
+      const hh = activeHousehold();
+      if (!hh || !state.editingId) return;
+      await deleteDoc(doc(db, "households", hh.id, "entries", state.editingId));
+      closeEditor();
+    };
+
+    document.getElementById("clearMonthBtn").onclick = async () => {
+      const hh = activeHousehold();
+      const inMonth = monthEntries();
+      if (!hh || !inMonth.length) return;
+      if (!confirm(`¿Vaciar todos los movimientos de ${MONTHS[state.month - 1]} ${state.year}?`)) return;
+      const batch = writeBatch(db);
+      inMonth.forEach((item) => batch.delete(doc(db, "households", hh.id, "entries", item.id)));
+      await batch.commit();
+    };
+
+    document.getElementById("saveAccountBtn").onclick = async () => {
+      const hh = activeHousehold();
+      const name = document.getElementById("sAccountName").value.trim();
+      if (!hh || !name) return;
+      await updateDoc(doc(db, "households", hh.id), { name, updatedAt: serverTimestamp() });
+      alert("Nombre del espacio guardado.");
+    };
+
+    document.getElementById("addCollabBtn").onclick = async () => {
+      const hh = activeHousehold();
+      const input = document.getElementById("sCollaboratorEmail");
+      const clean = input.value.trim().toLowerCase();
+      if (!hh || !clean.includes("@")) return;
+      if ((hh.memberEmails || []).includes(clean)) {
+        alert("Ese correo ya tiene acceso compartido.");
+        return;
       }
+      await updateCollaborators([...(hh.memberEmails || []), clean]);
+      input.value = "";
+    };
 
-      function toggleDone(id) {
-        const entry = state.data.entries.find((e) => e.id === id);
-        if (!entry) return;
-        entry.completed = !entry.completed;
-        persist();
-        render();
+    document.getElementById("signOutBtn").onclick = () => firebaseSignOut(auth);
+
+    document.getElementById("savePayDaysBtn").onclick = async () => {
+      const hh = activeHousehold();
+      if (!hh) return;
+      const unique = [...new Set(state.draftPayDays)].sort((a, b) => a - b);
+      if (unique.length !== state.draftPayCount) {
+        alert(`Elige ${state.draftPayCount} días diferentes del mes.`);
+        return;
       }
+      await updateDoc(doc(db, "households", hh.id), {
+        payDaysCount: state.draftPayCount,
+        payDays: unique,
+        updatedAt: serverTimestamp(),
+      });
+      state.payDayTab = unique[0];
+      state.chartDayFilter = null;
+      state.section = "DASHBOARD";
+      render();
+    };
 
-      function generateRecurringForMonth() {
-        const current = monthEntries();
-        const existingKeys = new Set(current.map((e) => e.concept.toLowerCase() + "|" + e.payDay));
-        let added = 0;
-        state.data.templates.forEach((tpl) => {
-          const k = tpl.concept.toLowerCase() + "|" + tpl.payDay;
-          if (!existingKeys.has(k)) {
-            state.data.entries.push({
-              id: uid(),
-              concept: tpl.concept,
-              amount: tpl.amount,
-              type: tpl.type,
-              category: tpl.category,
-              payDay: tpl.payDay,
-              year: state.year,
-              month: state.month,
-              completed: false,
-              recurring: true,
-              notes: tpl.notes || "",
-            });
-            added++;
-          }
-        });
-        persist();
-        render();
-        if (added === 0) alert("No hay nuevos conceptos recurrentes por cargar en este mes.");
-      }
+    document.getElementById("createCatBtn").onclick = async () => {
+      const hh = activeHousehold();
+      const nameEl = document.getElementById("sCatName");
+      const name = nameEl.value.trim();
+      const type = document.getElementById("sCatType").value;
+      if (!hh || !name) return;
+      const ref = doc(collection(db, "households", hh.id, "categories"));
+      await setDoc(ref, {
+        householdId: hh.id,
+        memberEmails: hh.memberEmails,
+        name,
+        colorHex: state.selectedColor,
+        type,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      nameEl.value = "";
+    };
 
-      function populateCategorySelect(type, selectedCat) {
-        const sel = document.getElementById("fCategory");
-        const cats = state.data.categories.filter((c) => c.type === type);
-        const list = cats.length ? cats : state.data.categories;
-        sel.innerHTML = list.map((c) =>
-          `<option value="${c.id}" ${c.id === selectedCat ? "selected" : ""}>${escapeHtml(c.label)}</option>`
-        ).join("");
-      }
+    document.getElementById("exportMonthCsvBtn").onclick = () => {
+      exportCsv(monthEntries(), `nido_${MONTHS[state.month - 1].toLowerCase()}_${state.year}.csv`);
+    };
 
-      function populatePayDaySelect(selectedDay) {
-        const sel = document.getElementById("fPayDay");
-        sel.innerHTML = Array.from({ length: 31 }, (_, i) => i + 1)
-          .map((d) => `<option value="${d}" ${d === selectedDay ? "selected" : ""}>Día ${d}</option>`)
-          .join("");
-      }
+    document.getElementById("exportYearCsvBtn").onclick = () => {
+      exportCsv(state.entries.filter((e) => Number(e.year) === state.year), `nido_anual_${state.year}.csv`);
+    };
 
-      function openEditor(id) {
-        state.editingId = id;
-        const entry = id ? state.data.entries.find((e) => e.id === id) : null;
-        document.getElementById("modalTitle").textContent = entry ? "Editar movimiento" : "Nuevo movimiento";
-        const type = entry ? entry.type : "GASTO";
-        document.getElementById("fType").value = type;
-        populatePayDaySelect(entry ? entry.payDay : state.payDayTab);
-        document.getElementById("fConcept").value = entry ? entry.concept : "";
-        document.getElementById("fAmount").value = entry ? String(entry.amount) : "";
-        document.getElementById("fNotes").value = entry ? (entry.notes || "") : "";
-        document.getElementById("fRecurring").checked = entry ? !!entry.recurring : true;
-        const defaultCat = (state.data.categories.find((c) => c.type === type) || state.data.categories[0]).id;
-        populateCategorySelect(type, entry ? entry.category : defaultCat);
-        document.getElementById("deleteBtn").style.display = entry ? "inline-flex" : "none";
-        document.getElementById("editorModal").classList.add("open");
-      }
+    document.getElementById("entryForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const hh = activeHousehold();
+      if (!hh) return;
+      const concept = document.getElementById("fConcept").value.trim();
+      const amountCop = parseInt(document.getElementById("fAmount").value, 10);
+      const type = document.getElementById("fType").value;
+      const categoryId = document.getElementById("fCategory").value;
+      const cat = state.categories.find((c) => c.id === categoryId) || { id: "custom", name: "General", colorHex: "#F28C28" };
+      const payDay = parseInt(document.getElementById("fPayDay").value, 10);
+      const notes = document.getElementById("fNotes").value.trim();
+      const recurring = document.getElementById("fRecurring").checked;
 
-      function closeEditor() {
-        document.getElementById("editorModal").classList.remove("open");
-        state.editingId = null;
-      }
+      if (!concept || !amountCop || amountCop <= 0) return;
 
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      }
+      const submitBtn = document.getElementById("saveEntrySubmitBtn");
+      submitBtn.disabled = true;
+      try {
+        const batch = writeBatch(db);
+        const existing = state.editingId ? state.entries.find((x) => x.id === state.editingId) : null;
+        let templateId = (existing && existing.templateId) || "";
 
-      document.getElementById("monthSelect").onchange = (e) => {
-        state.month = parseInt(e.target.value, 10);
-        render();
-      };
-      document.getElementById("yearSelect").onchange = (e) => {
-        state.year = parseInt(e.target.value, 10);
-        render();
-      };
-      document.getElementById("prevMonthBtn").onclick = () => {
-        if (state.month === 1) { state.month = 12; state.year--; } else { state.month--; }
-        render();
-      };
-      document.getElementById("nextMonthBtn").onclick = () => {
-        if (state.month === 12) { state.month = 1; state.year++; } else { state.month++; }
-        render();
-      };
-      document.getElementById("navDashboardBtn").onclick = () => { state.section = "DASHBOARD"; render(); };
-      document.getElementById("navSettingsBtn").onclick = () => {
-        state.draftPayCount = state.data.payDaysCount || 2;
-        state.draftPayDays = [...state.data.payDays];
-        state.section = "SETTINGS";
-        render();
-      };
-      document.getElementById("addBtn").onclick = () => openEditor(null);
-      document.getElementById("fabAddBtn").onclick = () => openEditor(null);
-      document.getElementById("cancelBtn").onclick = closeEditor;
-
-      document.getElementById("fType").onchange = (e) => {
-        const t = e.target.value;
-        const first = state.data.categories.find((c) => c.type === t) || state.data.categories[0];
-        populateCategorySelect(t, first ? first.id : "");
-      };
-
-      document.getElementById("deleteBtn").onclick = () => {
-        if (!state.editingId) return;
-        state.data.entries = state.data.entries.filter((e) => e.id !== state.editingId);
-        persist();
-        closeEditor();
-        render();
-      };
-
-      document.getElementById("clearMonthBtn").onclick = () => {
-        if (!confirm(`¿Vaciar todos los movimientos de ${MONTHS[state.month - 1]} ${state.year}?`)) return;
-        state.data.entries = state.data.entries.filter((e) => !(e.year === state.year && e.month === state.month));
-        persist();
-        render();
-      };
-
-      document.getElementById("saveAccountBtn").onclick = () => {
-        state.data.accountName = document.getElementById("sAccountName").value.trim() || "Finanzas Familiares";
-        persist();
-        render();
-      };
-
-      document.getElementById("addCollabBtn").onclick = () => {
-        const email = document.getElementById("sCollaboratorEmail").value.trim().toLowerCase();
-        if (!email.includes("@")) return;
-        if (!state.data.collaborators.includes(email)) {
-          state.data.collaborators.push(email);
-          document.getElementById("sCollaboratorEmail").value = "";
-          persist();
-          renderSettings();
-        }
-      };
-
-      document.getElementById("savePayDaysBtn").onclick = () => {
-        const unique = [...new Set(state.draftPayDays)].sort((a, b) => a - b);
-        state.data.payDaysCount = state.draftPayCount;
-        state.data.payDays = unique.length ? unique : [1, 15];
-        state.payDayTab = state.data.payDays[0];
-        state.chartDayFilter = null;
-        persist();
-        state.section = "DASHBOARD";
-        render();
-      };
-
-      document.getElementById("createCatBtn").onclick = () => {
-        const name = document.getElementById("sCatName").value.trim();
-        const type = document.getElementById("sCatType").value;
-        if (!name) return;
-        state.data.categories.push({ id: uid(), label: name, color: state.selectedColor, type });
-        document.getElementById("sCatName").value = "";
-        persist();
-        renderSettings();
-      };
-
-      document.getElementById("exportMonthCsvBtn").onclick = () => {
-        exportCsv(monthEntries(), `nido_${MONTHS[state.month - 1].toLowerCase()}_${state.year}.csv`);
-      };
-
-      document.getElementById("exportYearCsvBtn").onclick = () => {
-        exportCsv(state.data.entries.filter((e) => e.year === state.year), `nido_anual_${state.year}.csv`);
-      };
-
-      document.getElementById("entryForm").onsubmit = (e) => {
-        e.preventDefault();
-        const concept = document.getElementById("fConcept").value.trim();
-        const amount = parseInt(document.getElementById("fAmount").value, 10);
-        const type = document.getElementById("fType").value;
-        const category = document.getElementById("fCategory").value;
-        const payDay = parseInt(document.getElementById("fPayDay").value, 10);
-        const notes = document.getElementById("fNotes").value.trim();
-        const recurring = document.getElementById("fRecurring").checked;
-
-        if (!concept || !amount || amount <= 0) return;
-
-        if (state.editingId) {
-          const idx = state.data.entries.findIndex((item) => item.id === state.editingId);
-          if (idx >= 0) {
-            state.data.entries[idx] = {
-              ...state.data.entries[idx],
-              concept, amount, type, category, payDay, notes, recurring,
-            };
-          }
-        } else {
-          state.data.entries.push({
-            id: uid(),
+        if (recurring && !templateId) {
+          const tplRef = doc(collection(db, "households", hh.id, "templates"));
+          templateId = tplRef.id;
+          batch.set(tplRef, {
+            householdId: hh.id,
+            memberEmails: hh.memberEmails,
             concept,
-            amount,
+            amountCop,
             type,
-            category,
+            categoryId: cat.id,
+            categoryName: cat.name,
+            categoryColorHex: cat.colorHex,
+            payDay,
+            notes,
+            active: true,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        if (existing) {
+          batch.update(doc(db, "households", hh.id, "entries", existing.id), {
+            concept,
+            amountCop,
+            type,
+            categoryId: cat.id,
+            categoryName: cat.name,
+            categoryColorHex: cat.colorHex,
+            payDay,
+            recurring,
+            notes,
+            templateId,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          const entryRef = doc(collection(db, "households", hh.id, "entries"));
+          batch.set(entryRef, {
+            householdId: hh.id,
+            memberEmails: hh.memberEmails,
+            createdByUid: state.user.uid,
+            concept,
+            amountCop,
+            type,
+            categoryId: cat.id,
+            categoryName: cat.name,
+            categoryColorHex: cat.colorHex,
             payDay,
             year: state.year,
             month: state.month,
             completed: false,
             recurring,
             notes,
+            templateId,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
           });
         }
 
-        if (recurring) {
-          const existsTpl = state.data.templates.some(
-            (t) => t.concept.toLowerCase() === concept.toLowerCase() && t.payDay === payDay
-          );
-          if (!existsTpl) {
-            state.data.templates.push({
-              id: uid(),
-              concept, amount, type, category, payDay, notes,
-            });
-          }
-        }
-
-        persist();
+        await batch.commit();
         closeEditor();
-        render();
-      };
+      } finally {
+        submitBtn.disabled = false;
+      }
+    };
 
-      render();
-    })();
+    window.addEventListener("resize", () => {
+      if (state.user && state.section === "DASHBOARD") render();
+    });
   </script>
 </body>
 </html>

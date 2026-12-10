@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +20,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Lock
@@ -185,7 +188,7 @@ fun AuthScreen(
   var isLoading by remember { mutableStateOf(false) }
   var errorMessage by remember { mutableStateOf<String?>(null) }
 
-  Box(
+  BoxWithConstraints(
     modifier = Modifier
       .fillMaxSize()
       .background(
@@ -196,35 +199,44 @@ fun AuthScreen(
           )
         )
       )
-      .safeDrawingPadding()
-      .padding(24.dp),
-    contentAlignment = Alignment.Center,
+      .safeDrawingPadding(),
   ) {
-    Card(
+    val isCompactPhone = maxWidth < 380.dp || maxHeight < 660.dp
+    Box(
       modifier = Modifier
-        .fillMaxWidth()
-        .widthIn(max = 460.dp),
-      shape = MaterialTheme.shapes.extraLarge,
-      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-      elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+        .padding(if (isCompactPhone) 14.dp else 24.dp),
+      contentAlignment = Alignment.Center,
     ) {
-      Column(
+      Card(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = 24.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+          .widthIn(max = 460.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
       ) {
-        Image(
-          painter = painterResource(id = R.drawable.nido_logo),
-          contentDescription = "Logo de Nido Finanzas",
-          contentScale = ContentScale.Crop,
+        Column(
           modifier = Modifier
-            .size(96.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(22.dp)),
-        )
+            .fillMaxWidth()
+            .padding(
+              horizontal = if (isCompactPhone) 18.dp else 24.dp,
+              vertical = if (isCompactPhone) 20.dp else 28.dp,
+            ),
+          horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          Image(
+            painter = painterResource(id = R.drawable.nido_logo),
+            contentDescription = "Logo de Nido Finanzas",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+              .size(if (isCompactPhone) 76.dp else 96.dp)
+              .clip(RoundedCornerShape(20.dp))
+              .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp)),
+          )
 
-        Spacer(modifier = Modifier.height(16.dp))
+          Spacer(modifier = Modifier.height(if (isCompactPhone) 12.dp else 16.dp))
 
         Text(
           text = "Finanzas Familiares",
@@ -337,6 +349,7 @@ fun AuthScreen(
       }
     }
   }
+}
 }
 
 @Composable

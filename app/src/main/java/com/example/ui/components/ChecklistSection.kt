@@ -214,13 +214,13 @@ private fun PayDaySegmentedTabs(
             .background(bg)
             .clickable { onSelectPayDay(day) }
             .minimumInteractiveComponentSize()
-            .padding(vertical = 10.dp, horizontal = 6.dp)
+            .padding(vertical = 10.dp, horizontal = if (payDays.size >= 4) 2.dp else 6.dp)
             .testTag("tab_day_$day"),
           contentAlignment = Alignment.Center,
         ) {
           Text(
             text = "$labelPrefix $day",
-            style = MaterialTheme.typography.titleSmall,
+            style = if (payDays.size >= 4) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
             color = fg,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
