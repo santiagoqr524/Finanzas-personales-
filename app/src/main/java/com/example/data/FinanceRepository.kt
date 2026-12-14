@@ -731,6 +731,53 @@ class FinanceRepository(
     }
   }
 
+  suspend fun restoreEntriesForMonth(
+    household: Household,
+    entriesToRestore: List<FinanceEntry>,
+  ): Result<Int> {
+    val path = "households/${household.id}/entries"
+    return try {
+      val (uid, _) = requireUser()
+      if (entriesToRestore.isEmpty()) return Result.success(0)
+      entriesToRestore.chunked(350).forEach { chunk ->
+        val batch = db.batch()
+        chunk.forEach { entry ->
+          val docRef = entriesCol(household.id).document()
+          batch.set(
+            docRef,
+            mapOf(
+              "householdId" to household.id,
+              "memberEmails" to household.memberEmails,
+              "createdByUid" to uid,
+              "concept" to entry.concept,
+              "amountCop" to entry.amountCop.coerceAtLeast(1L),
+              "type" to entry.type.ifBlank { MovementType.GASTO.name },
+              "categoryId" to entry.categoryId.ifBlank { "custom" },
+              "categoryName" to entry.categoryName.ifBlank { "Casa" },
+              "categoryColorHex" to entry.categoryColorHex.ifBlank { "#F28C28" },
+              "payDay" to entry.payDay.coerceIn(1L, 31L),
+              "year" to entry.year,
+              "month" to entry.month.coerceIn(1L, 12L),
+              "completed" to entry.completed,
+              "recurring" to entry.recurring,
+              "notes" to entry.notes,
+              "templateId" to entry.templateId,
+              "createdAt" to FieldValue.serverTimestamp(),
+              "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+          )
+        }
+        batch.commit().await()
+      }
+      Result.success(entriesToRestore.size)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.CREATE, path)
+      Result.failure(e)
+    }
+  }
+
   suspend fun toggleTemplateActive(
     householdId: String,
     templateId: String,

@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -39,6 +40,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
 data class FinanceDashboardUiState(
   val selectedYear: Int = Calendar.getInstance().get(Calendar.YEAR),
@@ -58,17 +61,91 @@ data class FinanceDashboardUiState(
   val snackbarMessage: String? = null,
 )
 
+class MonthBackupStore(context: Context) {
+  private val prefs = context.applicationContext.getSharedPreferences(
+    "finanzas_month_backups",
+    Context.MODE_PRIVATE,
+  )
+
+  private fun key(householdId: String, year: Int, month: Int): String =
+    "$householdId|$year|$month"
+
+  fun saveBackup(householdId: String, year: Int, month: Int, entries: List<FinanceEntry>) {
+    if (entries.isEmpty()) return
+    val arr = JSONArray()
+    entries.forEach { e ->
+      arr.put(
+        JSONObject().apply {
+          put("concept", e.concept)
+          put("amountCop", e.amountCop)
+          put("type", e.type)
+          put("categoryId", e.categoryId)
+          put("categoryName", e.categoryName)
+          put("categoryColorHex", e.categoryColorHex)
+          put("payDay", e.payDay)
+          put("year", e.year)
+          put("month", e.month)
+          put("completed", e.completed)
+          put("recurring", e.recurring)
+          put("notes", e.notes)
+          put("templateId", e.templateId)
+        }
+      )
+    }
+    prefs.edit().putString(key(householdId, year, month), arr.toString()).apply()
+  }
+
+  fun getBackup(householdId: String, year: Int, month: Int): List<FinanceEntry> {
+    val raw = prefs.getString(key(householdId, year, month), null) ?: return emptyList()
+    return runCatching {
+      val arr = JSONArray(raw)
+      buildList {
+        for (i in 0 until arr.length()) {
+          val obj = arr.getJSONObject(i)
+          add(
+            FinanceEntry(
+              householdId = householdId,
+              concept = obj.optString("concept"),
+              amountCop = obj.optLong("amountCop", 0L),
+              type = obj.optString("type", MovementType.GASTO.name),
+              categoryId = obj.optString("categoryId"),
+              categoryName = obj.optString("categoryName", "Casa"),
+              categoryColorHex = obj.optString("categoryColorHex", "#F28C28"),
+              payDay = obj.optLong("payDay", 1L),
+              year = obj.optLong("year", year.toLong()),
+              month = obj.optLong("month", month.toLong()),
+              completed = obj.optBoolean("completed", false),
+              recurring = obj.optBoolean("recurring", false),
+              notes = obj.optString("notes"),
+              templateId = obj.optString("templateId"),
+            )
+          )
+        }
+      }
+    }.getOrDefault(emptyList())
+  }
+
+  fun hasBackup(householdId: String, year: Int, month: Int): Boolean =
+    getBackup(householdId, year, month).isNotEmpty()
+
+  fun clearBackup(householdId: String, year: Int, month: Int) {
+    prefs.edit().remove(key(householdId, year, month)).apply()
+  }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class FinanceViewModel(
   private val repository: FinanceRepository,
   private val currentUserId: String,
   private val currentUserEmail: String,
+  private val backupStore: MonthBackupStore? = null,
 ) : ViewModel() {
 
   private val normalizedEmail = currentUserEmail.trim().lowercase()
   private val _controls = MutableStateFlow(FinanceDashboardUiState(selectedHouseholdId = currentUserId))
   val controls: StateFlow<FinanceDashboardUiState> = _controls.asStateFlow()
   private val _bootstrapError = MutableStateFlow<String?>(null)
+  private val _monthBackups = MutableStateFlow<Map<String, List<FinanceEntry>>>(emptyMap())
 
   val householdsState: StateFlow<UiState<List<Household>>> =
     combine(
@@ -226,6 +303,15 @@ class FinanceViewModel(
     monthEntries
       .map(::computeMetrics)
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PeriodMetrics())
+
+  val canRestoreCurrentMonth: StateFlow<Boolean> =
+    combine(activeHousehold, _controls, _monthBackups) { hh, ctrl, backups ->
+      if (hh == null) false
+      else {
+        val k = "${hh.id}|${ctrl.selectedYear}|${ctrl.selectedMonth}"
+        !backups[k].isNullOrEmpty() || backupStore?.hasBackup(hh.id, ctrl.selectedYear, ctrl.selectedMonth) == true
+      }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
 
   val chartEntries: StateFlow<List<FinanceEntry>> =
     combine(monthEntries, configuredPayDays, _controls) { entries, days, ctrl ->
@@ -490,17 +576,65 @@ class FinanceViewModel(
 
   fun clearCurrentMonth() {
     val hh = activeHousehold.value ?: return
+    val ctrl = _controls.value
     val inMonth = monthEntries.value
     if (inMonth.isEmpty()) return
+    val backupKey = "${hh.id}|${ctrl.selectedYear}|${ctrl.selectedMonth}"
     viewModelScope.launch {
       _controls.update { it.copy(isMutating = true) }
       repository.clearEntriesForMonth(hh.id, inMonth).fold(
         onSuccess = {
-          _controls.update { it.copy(isMutating = false, snackbarMessage = "Mes vaciado por completo.") }
+          _monthBackups.update { it + (backupKey to inMonth) }
+          backupStore?.saveBackup(hh.id, ctrl.selectedYear, ctrl.selectedMonth, inMonth)
+          _controls.update {
+            it.copy(
+              isMutating = false,
+              snackbarMessage = "Mes vaciado. Puedes recuperarlo con 'Recuperar mes'.",
+            )
+          }
         },
         onFailure = { err ->
           _controls.update {
             it.copy(isMutating = false, snackbarMessage = err.localizedMessage ?: "Error al vaciar el mes.")
+          }
+        },
+      )
+    }
+  }
+
+  fun restoreCurrentMonth() {
+    val hh = activeHousehold.value ?: return
+    val ctrl = _controls.value
+    val backupKey = "${hh.id}|${ctrl.selectedYear}|${ctrl.selectedMonth}"
+    val backedUp = _monthBackups.value[backupKey]?.takeIf { it.isNotEmpty() }
+      ?: backupStore?.getBackup(hh.id, ctrl.selectedYear, ctrl.selectedMonth).orEmpty()
+    if (backedUp.isEmpty()) {
+      showMessage("No hay datos recientes para recuperar en este mes.")
+      return
+    }
+    val existingKeys = monthEntries.value.map {
+      "${it.concept.trim().lowercase()}|${it.payDay}|${it.amountCop}|${it.type}"
+    }.toSet()
+    val toRestore = backedUp.filter {
+      "${it.concept.trim().lowercase()}|${it.payDay}|${it.amountCop}|${it.type}" !in existingKeys
+    }.ifEmpty { backedUp }
+
+    viewModelScope.launch {
+      _controls.update { it.copy(isMutating = true) }
+      repository.restoreEntriesForMonth(hh, toRestore).fold(
+        onSuccess = { count ->
+          _monthBackups.update { it - backupKey }
+          backupStore?.clearBackup(hh.id, ctrl.selectedYear, ctrl.selectedMonth)
+          _controls.update {
+            it.copy(
+              isMutating = false,
+              snackbarMessage = "Se recuperaron $count movimientos de ${monthNameEsLocal(ctrl.selectedMonth)}.",
+            )
+          }
+        },
+        onFailure = { err ->
+          _controls.update {
+            it.copy(isMutating = false, snackbarMessage = err.localizedMessage ?: "No se pudieron recuperar los datos del mes.")
           }
         },
       )

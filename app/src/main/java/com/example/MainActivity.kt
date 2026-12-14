@@ -8,6 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Checklist
@@ -32,8 +33,6 @@ import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -44,6 +43,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -74,6 +75,7 @@ import com.example.model.AppSection
 import com.example.model.UiState
 import com.example.model.monthNameEs
 import com.example.ui.FinanceViewModel
+import com.example.ui.MonthBackupStore
 import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.attemptAutoSignIn
 import com.example.ui.auth.signOut
@@ -177,6 +179,7 @@ fun AppContent() {
                 repository = FinanceRepository(db),
                 currentUserId = uid,
                 currentUserEmail = userEmail,
+                backupStore = MonthBackupStore(app.applicationContext),
               )
             }
           },
@@ -214,6 +217,7 @@ private fun FinanzasDashboardScreen(
   val activeChecklistEntries by viewModel.activeChecklistEntries.collectAsStateWithLifecycle()
   val checklistMetrics by viewModel.checklistMetrics.collectAsStateWithLifecycle()
   val monthMetrics by viewModel.monthMetrics.collectAsStateWithLifecycle()
+  val canRestoreCurrentMonth by viewModel.canRestoreCurrentMonth.collectAsStateWithLifecycle()
   val chartMetrics by viewModel.chartMetrics.collectAsStateWithLifecycle()
   val categoryBreakdown by viewModel.categoryBreakdown.collectAsStateWithLifecycle()
   val annualSummary by viewModel.annualSummary.collectAsStateWithLifecycle()
@@ -251,26 +255,18 @@ private fun FinanzasDashboardScreen(
       floatingActionButton = {
         when (controls.activeSection) {
           AppSection.CHECKLISTS, AppSection.ANALYTICS -> {
-            FloatingActionButton(
+            BluePlusFloatingButton(
+              contentDescription = "Agregar movimiento",
+              testTag = "add_entry_fab",
               onClick = { viewModel.openNewEntryEditor() },
-              shape = CircleShape,
-              containerColor = Color.White,
-              elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-              modifier = Modifier.testTag("add_entry_fab"),
-            ) {
-              MulticolorPlusIcon(contentDescription = "Agregar movimiento")
-            }
+            )
           }
           AppSection.CREDITS -> {
-            FloatingActionButton(
+            BluePlusFloatingButton(
+              contentDescription = "Agregar crédito",
+              testTag = "add_credit_fab",
               onClick = { viewModel.openNewCreditEditor() },
-              shape = CircleShape,
-              containerColor = Color.White,
-              elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-              modifier = Modifier.testTag("add_credit_fab"),
-            ) {
-              MulticolorPlusIcon(contentDescription = "Agregar crédito")
-            }
+            )
           }
           AppSection.SETTINGS -> Unit
         }
@@ -351,15 +347,16 @@ private fun FinanzasDashboardScreen(
               .fillMaxHeight(),
           ) {
             InstitutionalTopHeader(
-              householdName = activeHousehold?.name ?: "Finanzas Familiares",
-              memberCount = activeHousehold?.memberEmails?.size ?: 1,
               selectedYear = controls.selectedYear,
               selectedMonth = controls.selectedMonth,
+              hasEntriesInMonth = monthEntries.isNotEmpty(),
+              canRestoreMonth = canRestoreCurrentMonth,
               onPrevMonth = { viewModel.stepMonth(-1) },
               onNextMonth = { viewModel.stepMonth(1) },
               onSelectMonthYear = { y, m -> viewModel.selectMonthYear(y, m) },
               onOpenTemplates = { viewModel.openTemplatesSheet() },
               onClearMonth = { viewModel.clearCurrentMonth() },
+              onRestoreMonth = { viewModel.restoreCurrentMonth() },
               onSignOut = onSignOut,
             )
 
@@ -522,48 +519,64 @@ private fun FinanzasDashboardScreen(
 }
 
 @Composable
-private fun MulticolorPlusIcon(contentDescription: String) {
-  Canvas(
+private fun BluePlusFloatingButton(
+  contentDescription: String,
+  testTag: String,
+  onClick: () -> Unit,
+) {
+  val plusColor = MaterialTheme.colorScheme.primary
+  Box(
+    contentAlignment = Alignment.Center,
     modifier = Modifier
-      .size(28.dp)
-      .semantics { this.contentDescription = contentDescription },
+      .size(54.dp)
+      .minimumInteractiveComponentSize()
+      .clickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = ripple(bounded = false, radius = 26.dp),
+        onClick = onClick,
+      )
+      .testTag(testTag),
   ) {
-    val cx = size.width / 2f
-    val cy = size.height / 2f
-    val stroke = size.minDimension * 0.19f
-    val halfArm = size.minDimension * 0.42f
+    Canvas(
+      modifier = Modifier
+        .size(34.dp)
+        .semantics { this.contentDescription = contentDescription },
+    ) {
+      val cx = size.width / 2f
+      val cy = size.height / 2f
+      val stroke = size.minDimension * 0.17f
+      val halfArm = size.minDimension * 0.40f
+      val shadowOffset = 2f
 
-    // Top arm (Rojo)
-    drawLine(
-      color = Color(0xFFE54868),
-      start = Offset(cx, cy - halfArm),
-      end = Offset(cx, cy),
-      strokeWidth = stroke,
-      cap = StrokeCap.Round,
-    )
-    // Left arm (Amarillo)
-    drawLine(
-      color = Color(0xFFF4C430),
-      start = Offset(cx - halfArm, cy),
-      end = Offset(cx, cy),
-      strokeWidth = stroke,
-      cap = StrokeCap.Round,
-    )
-    // Bottom arm (Verde)
-    drawLine(
-      color = Color(0xFF2EA874),
-      start = Offset(cx, cy),
-      end = Offset(cx, cy + halfArm),
-      strokeWidth = stroke,
-      cap = StrokeCap.Round,
-    )
-    // Right arm (Azul)
-    drawLine(
-      color = Color(0xFF3B82F6),
-      start = Offset(cx, cy),
-      end = Offset(cx + halfArm, cy),
-      strokeWidth = stroke,
-      cap = StrokeCap.Round,
-    )
+      drawLine(
+        color = Color.Black.copy(alpha = 0.16f),
+        start = Offset(cx, cy - halfArm + shadowOffset),
+        end = Offset(cx, cy + halfArm + shadowOffset),
+        strokeWidth = stroke,
+        cap = StrokeCap.Round,
+      )
+      drawLine(
+        color = Color.Black.copy(alpha = 0.16f),
+        start = Offset(cx - halfArm, cy + shadowOffset),
+        end = Offset(cx + halfArm, cy + shadowOffset),
+        strokeWidth = stroke,
+        cap = StrokeCap.Round,
+      )
+
+      drawLine(
+        color = plusColor,
+        start = Offset(cx, cy - halfArm),
+        end = Offset(cx, cy + halfArm),
+        strokeWidth = stroke,
+        cap = StrokeCap.Round,
+      )
+      drawLine(
+        color = plusColor,
+        start = Offset(cx - halfArm, cy),
+        end = Offset(cx + halfArm, cy),
+        strokeWidth = stroke,
+        cap = StrokeCap.Round,
+      )
+    }
   }
 }

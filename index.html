@@ -188,61 +188,23 @@
       padding: max(12px, env(safe-area-inset-top)) clamp(10px, 3vw, 18px) calc(88px + env(safe-area-inset-bottom));
     }
 
-    /* Top Header */
+    /* Top Header (Blended Logo Colors, No Logo) */
     .topbar {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 12% 20%, rgba(217, 110, 71, 0.75) 0%, transparent 52%),
+        radial-gradient(circle at 48% 88%, rgba(242, 168, 91, 0.62) 0%, transparent 56%),
+        radial-gradient(circle at 86% 20%, rgba(78, 162, 71, 0.66) 0%, transparent 50%),
+        linear-gradient(125deg, #1d2e48 0%, #283e5a 50%, #183642 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 18px;
       padding: clamp(12px, 3vw, 16px);
-      box-shadow: var(--shadow);
+      box-shadow: 0 8px 24px rgba(16, 42, 67, 0.16);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
       gap: 10px;
-      min-width: 0;
-      flex: 1 1 220px;
-    }
-
-    .brand-logo {
-      width: clamp(38px, 9vw, 44px);
-      height: clamp(38px, 9vw, 44px);
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      object-fit: cover;
-      flex-shrink: 0;
-      background: #f8f5ee;
-    }
-
-    .brand-text {
-      min-width: 0;
-    }
-
-    .brand h1 {
-      margin: 0;
-      font-size: clamp(1rem, 3.6vw, 1.15rem);
-      font-weight: 700;
-      color: var(--navy);
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 0.76rem;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin-bottom: 14px;
     }
 
     .top-actions {
@@ -252,12 +214,48 @@
       gap: 8px;
     }
 
+    .topbar .btn {
+      background: rgba(16, 42, 67, 0.56);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+
+    .topbar .btn:hover:not(:disabled) {
+      background: rgba(16, 42, 67, 0.78);
+    }
+
+    .topbar .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .topbar .btn.btn-primary {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: var(--navy);
+    }
+
+    .topbar .btn.btn-primary:hover {
+      background: rgba(255, 255, 255, 0.92);
+      opacity: 1;
+    }
+
+    .topbar .btn.btn-restore-active {
+      background: var(--green);
+      border-color: rgba(255, 255, 255, 0.65);
+      color: #ffffff;
+    }
+
+    .topbar .btn.btn-restore-active:hover {
+      background: #259162;
+    }
+
     .period-bar {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.65);
       border-radius: 12px;
       padding: 4px 6px;
     }
@@ -265,8 +263,8 @@
     .period-bar select, .period-bar button {
       border: none;
       background: transparent;
-      font-weight: 600;
-      color: var(--text);
+      font-weight: 700;
+      color: var(--navy);
       font-size: 0.9rem;
       cursor: pointer;
       padding: 6px 8px;
@@ -818,9 +816,10 @@
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .desktop-only { display: none !important; }
       .topbar { gap: 10px; }
-      .top-actions { width: 100%; justify-content: space-between; }
-      .period-bar { flex: 1; justify-content: space-between; }
+      .period-bar { width: 100%; justify-content: space-between; }
       .period-bar select { flex: 1; text-align: center; }
+      .top-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+      #clearMonthBtn, #restoreMonthBtn { flex: 1 1 calc(50% - 4px); }
 
       .mobile-bottom-nav {
         position: fixed;
@@ -898,28 +897,29 @@
       .kpi-grid { grid-template-columns: 1fr; }
     }
 
-    /* Multicolor Floating Action Button */
+    /* Borderless Solid Blue Floating + Action Button */
     .fab-add {
       position: fixed;
-      right: 24px;
-      bottom: 24px;
+      right: 20px;
+      bottom: 22px;
       z-index: 48;
-      width: 58px;
-      height: 58px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+      width: 54px;
+      height: 54px;
+      border-radius: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      filter: drop-shadow(0 2px 6px rgba(16, 42, 67, 0.24));
+      transition: transform 0.14s ease, opacity 0.14s ease;
     }
 
     .fab-add:active {
-      transform: scale(0.94);
+      transform: scale(0.92);
     }
 
     /* Credits Tab & Plan Styles */
@@ -1269,22 +1269,16 @@
   <!-- Main Authenticated App -->
   <div id="appRoot" class="app-shell" style="display:none;">
     <header class="topbar">
-      <div class="brand">
-        <img class="brand-logo" src="./assets/nido-logo.png" alt="Logo Nido Finanzas" />
-        <div class="brand-text">
-          <h1 id="headerTitle">Finanzas Familiares</h1>
-          <p id="headerSub">Control por fecha de pago en COP</p>
-        </div>
+      <div class="period-bar">
+        <button type="button" id="prevMonthBtn" title="Mes anterior" aria-label="Mes anterior">&#9664;</button>
+        <select id="monthSelect" aria-label="Mes"></select>
+        <select id="yearSelect" aria-label="Año"></select>
+        <button type="button" id="nextMonthBtn" title="Mes siguiente" aria-label="Mes siguiente">&#9654;</button>
       </div>
 
       <div class="top-actions">
-        <div class="period-bar">
-          <button type="button" id="prevMonthBtn" title="Mes anterior" aria-label="Mes anterior">&#9664;</button>
-          <select id="monthSelect" aria-label="Mes"></select>
-          <select id="yearSelect" aria-label="Año"></select>
-          <button type="button" id="nextMonthBtn" title="Mes siguiente" aria-label="Mes siguiente">&#9654;</button>
-        </div>
         <button type="button" class="btn" id="clearMonthBtn">Vaciar mes</button>
+        <button type="button" class="btn" id="restoreMonthBtn" disabled>Recuperar mes</button>
         <button type="button" class="btn desktop-only" id="navDashboardBtn">Listas</button>
         <button type="button" class="btn desktop-only" id="navCreditsBtn">Créditos</button>
         <button type="button" class="btn desktop-only" id="navAnalyticsBtn">Gráficas</button>
@@ -1434,13 +1428,11 @@
     <button type="button" id="mNavSettingsBtn">Config</button>
   </nav>
 
-  <!-- Floating Multicolor + Action Button -->
+  <!-- Floating Borderless Blue + Action Button -->
   <button type="button" id="fabAddBtn" class="fab-add" style="display:none;" title="Agregar movimiento" aria-label="Agregar movimiento">
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-      <line x1="14" y1="4" x2="14" y2="14" stroke="#E54868" stroke-width="4" stroke-linecap="round" />
-      <line x1="4" y1="14" x2="14" y2="14" stroke="#F4C430" stroke-width="4" stroke-linecap="round" />
-      <line x1="14" y1="14" x2="14" y2="24" stroke="#2EA874" stroke-width="4" stroke-linecap="round" />
-      <line x1="14" y1="14" x2="24" y2="14" stroke="#3B82F6" stroke-width="4" stroke-linecap="round" />
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+      <line x1="17" y1="5" x2="17" y2="29" stroke="#102A43" stroke-width="4.5" stroke-linecap="round" />
+      <line x1="5" y1="17" x2="29" y2="17" stroke="#102A43" stroke-width="4.5" stroke-linecap="round" />
     </svg>
   </button>
 
@@ -1728,12 +1720,68 @@
       selectedColor: SWATCHES[0],
       draftPayCount: 2,
       draftPayDays: [1, 15],
+      clearedBackups: {},
       unsubHouseholds: null,
       unsubCategories: null,
       unsubEntries: null,
       unsubTemplates: null,
       unsubCredits: null,
     };
+
+    function monthBackupKey(hhId, year, month) {
+      return `nido_cleared_backup_${hhId}_${year}_${month}`;
+    }
+
+    function saveClearedMonthBackup(hhId, year, month, entries) {
+      if (!hhId || !entries || !entries.length) return;
+      const key = monthBackupKey(hhId, year, month);
+      const cleanList = entries.map((e) => ({
+        concept: String(e.concept || ""),
+        amountCop: Number(e.amountCop) || 0,
+        type: e.type || "GASTO",
+        categoryId: String(e.categoryId || "custom"),
+        categoryName: String(e.categoryName || "Casa"),
+        categoryColorHex: String(e.categoryColorHex || "#F28C28"),
+        payDay: Number(e.payDay) || 1,
+        year: Number(e.year) || year,
+        month: Number(e.month) || month,
+        completed: Boolean(e.completed),
+        recurring: Boolean(e.recurring),
+        notes: String(e.notes || ""),
+        templateId: String(e.templateId || ""),
+      }));
+      state.clearedBackups[key] = cleanList;
+      try {
+        localStorage.setItem(key, JSON.stringify(cleanList));
+      } catch (_) {}
+    }
+
+    function getClearedMonthBackup(hhId, year, month) {
+      if (!hhId) return [];
+      const key = monthBackupKey(hhId, year, month);
+      if (Array.isArray(state.clearedBackups[key]) && state.clearedBackups[key].length) {
+        return state.clearedBackups[key];
+      }
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) {
+          state.clearedBackups[key] = parsed;
+          return parsed;
+        }
+      } catch (_) {}
+      return [];
+    }
+
+    function clearClearedMonthBackup(hhId, year, month) {
+      if (!hhId) return;
+      const key = monthBackupKey(hhId, year, month);
+      delete state.clearedBackups[key];
+      try {
+        localStorage.removeItem(key);
+      } catch (_) {}
+    }
 
     function clearSubListeners() {
       if (state.unsubCategories) { state.unsubCategories(); state.unsubCategories = null; }
@@ -2011,12 +2059,6 @@
       if (!state.user) return;
       populateSelectors();
       const hh = activeHousehold();
-      const memberCount = hh && Array.isArray(hh.memberEmails) ? hh.memberEmails.length : 1;
-
-      document.getElementById("headerTitle").textContent = (hh && hh.name) || "Finanzas Familiares";
-      document.getElementById("headerSub").textContent = memberCount > 1
-        ? `Espacio compartido (${memberCount} correos)`
-        : state.email;
 
       const isCredits = state.section === "CREDITS";
       const isAnalytics = state.section === "ANALYTICS";
@@ -2038,8 +2080,14 @@
       document.getElementById("mNavAnalyticsBtn").classList.toggle("active", isAnalytics);
       document.getElementById("mNavSettingsBtn").classList.toggle("active", isSettings);
 
+      const inMonthNow = monthEntries();
       const clearMonthBtn = document.getElementById("clearMonthBtn");
-      clearMonthBtn.style.display = isDashboard ? "" : "none";
+      clearMonthBtn.disabled = inMonthNow.length === 0;
+
+      const backupItems = hh ? getClearedMonthBackup(hh.id, state.year, state.month) : [];
+      const restoreMonthBtn = document.getElementById("restoreMonthBtn");
+      restoreMonthBtn.disabled = backupItems.length === 0;
+      restoreMonthBtn.className = backupItems.length > 0 ? "btn btn-restore-active" : "btn";
 
       const fabBtn = document.getElementById("fabAddBtn");
       if (isSettings) {
@@ -3000,10 +3048,66 @@
       const hh = activeHousehold();
       const inMonth = monthEntries();
       if (!hh || !inMonth.length) return;
-      if (!confirm(`¿Vaciar todos los movimientos de ${MONTHS[state.month - 1]} ${state.year}?`)) return;
-      const batch = writeBatch(db);
-      inMonth.forEach((item) => batch.delete(doc(db, "households", hh.id, "entries", item.id)));
-      await batch.commit();
+      if (!confirm(`¿Vaciar todos los movimientos de ${MONTHS[state.month - 1]} ${state.year}? Luego podrás restaurarlos con 'Recuperar mes'.`)) return;
+      saveClearedMonthBackup(hh.id, state.year, state.month, inMonth);
+      for (let i = 0; i < inMonth.length; i += 350) {
+        const batch = writeBatch(db);
+        inMonth.slice(i, i + 350).forEach((item) => {
+          batch.delete(doc(db, "households", hh.id, "entries", item.id));
+        });
+        await batch.commit();
+      }
+      render();
+    };
+
+    document.getElementById("restoreMonthBtn").onclick = async () => {
+      const hh = activeHousehold();
+      if (!hh) return;
+      const backup = getClearedMonthBackup(hh.id, state.year, state.month);
+      if (!backup.length) return;
+      const existingKeys = new Set(
+        monthEntries().map((e) => `${String(e.concept || "").trim().toLowerCase()}|${e.payDay}|${e.amountCop}|${e.type}`)
+      );
+      const filtered = backup.filter(
+        (e) => !existingKeys.has(`${String(e.concept || "").trim().toLowerCase()}|${e.payDay}|${e.amountCop}|${e.type}`)
+      );
+      const toRestore = filtered.length ? filtered : backup;
+      const btn = document.getElementById("restoreMonthBtn");
+      btn.disabled = true;
+      btn.textContent = "Recuperando...";
+      try {
+        for (let i = 0; i < toRestore.length; i += 350) {
+          const batch = writeBatch(db);
+          toRestore.slice(i, i + 350).forEach((item) => {
+            const ref = doc(collection(db, "households", hh.id, "entries"));
+            batch.set(ref, {
+              householdId: hh.id,
+              memberEmails: hh.memberEmails,
+              createdByUid: state.user.uid,
+              concept: item.concept,
+              amountCop: item.amountCop,
+              type: item.type,
+              categoryId: item.categoryId,
+              categoryName: item.categoryName,
+              categoryColorHex: item.categoryColorHex,
+              payDay: item.payDay,
+              year: item.year,
+              month: item.month,
+              completed: item.completed,
+              recurring: item.recurring,
+              notes: item.notes,
+              templateId: item.templateId,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          });
+          await batch.commit();
+        }
+        clearClearedMonthBackup(hh.id, state.year, state.month);
+      } finally {
+        btn.textContent = "Recuperar mes";
+        render();
+      }
     };
 
     document.getElementById("saveAccountBtn").onclick = async () => {

@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +22,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -43,14 +43,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.R
 import com.example.model.MONTH_SHORT_ES
 import com.example.model.PeriodMetrics
 import com.example.model.formatCop
@@ -62,24 +62,61 @@ import com.example.ui.theme.MonetaryMediumStyle
 
 @Composable
 fun InstitutionalTopHeader(
-  householdName: String,
-  memberCount: Int,
   selectedYear: Int,
   selectedMonth: Int,
+  hasEntriesInMonth: Boolean,
+  canRestoreMonth: Boolean,
   onPrevMonth: () -> Unit,
   onNextMonth: () -> Unit,
   onSelectMonthYear: (Int, Int) -> Unit,
   onOpenTemplates: () -> Unit,
   onClearMonth: () -> Unit,
+  onRestoreMonth: () -> Unit,
   onSignOut: () -> Unit,
 ) {
   var menuExpanded by remember { mutableStateOf(false) }
   var showPeriodPicker by remember { mutableStateOf(false) }
+  var showClearConfirm by remember { mutableStateOf(false) }
 
-  Surface(
-    color = MaterialTheme.colorScheme.surface,
-    tonalElevation = 1.dp,
-    modifier = Modifier.fillMaxWidth(),
+  // Logo palette interwoven ("entreverado"): Navy #1D2E48, Terracotta #D96E47, Golden Amber #F2A85B, Leaf Green #4EA247
+  Box(
+    modifier = Modifier
+      .fillMaxWidth()
+      .drawBehind {
+        drawRect(
+          brush = Brush.linearGradient(
+            colors = listOf(
+              Color(0xFF1D2E48),
+              Color(0xFF283E5A),
+              Color(0xFF183642),
+            ),
+            start = Offset.Zero,
+            end = Offset(size.width, size.height),
+          ),
+        )
+        val rMax = size.maxDimension
+        drawRect(
+          brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFD96E47).copy(alpha = 0.72f), Color.Transparent),
+            center = Offset(size.width * 0.14f, size.height * 0.22f),
+            radius = rMax * 0.65f,
+          ),
+        )
+        drawRect(
+          brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFF2A85B).copy(alpha = 0.58f), Color.Transparent),
+            center = Offset(size.width * 0.48f, size.height * 0.88f),
+            radius = rMax * 0.60f,
+          ),
+        )
+        drawRect(
+          brush = Brush.radialGradient(
+            colors = listOf(Color(0xFF4EA247).copy(alpha = 0.62f), Color.Transparent),
+            center = Offset(size.width * 0.86f, size.height * 0.20f),
+            radius = rMax * 0.62f,
+          ),
+        )
+      },
   ) {
     Column(
       modifier = Modifier
@@ -89,48 +126,84 @@ fun InstitutionalTopHeader(
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-          modifier = Modifier.weight(1f),
+        Surface(
+          shape = MaterialTheme.shapes.medium,
+          color = Color.White.copy(alpha = 0.93f),
+          modifier = Modifier
+            .weight(1f)
+            .border(1.dp, Color.White.copy(alpha = 0.6f), MaterialTheme.shapes.medium),
         ) {
-          Image(
-            painter = painterResource(id = R.drawable.nido_logo),
-            contentDescription = "Logo Nido",
-            contentScale = ContentScale.Crop,
+          Row(
             modifier = Modifier
-              .size(42.dp)
-              .clip(RoundedCornerShape(10.dp))
-              .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
-          )
-          Column {
-            Text(
-              text = householdName.ifBlank { "Finanzas Familiares" },
-              style = MaterialTheme.typography.titleLarge,
-              color = MaterialTheme.colorScheme.onSurface,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-              text = if (memberCount > 1) "Espacio compartido ($memberCount personas)" else "Cuenta individual",
-              style = MaterialTheme.typography.labelSmall,
-              color = if (memberCount > 1) ColorIncomeGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
+              .fillMaxWidth()
+              .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            IconButton(
+              onClick = onPrevMonth,
+              modifier = Modifier.testTag("prev_month_button"),
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                contentDescription = "Mes anterior",
+                tint = Color(0xFF102A43),
+              )
+            }
+
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier
+                .clip(MaterialTheme.shapes.small)
+                .clickable { showPeriodPicker = true }
+                .minimumInteractiveComponentSize()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .testTag("period_picker_button"),
+            ) {
+              Icon(
+                imageVector = Icons.Rounded.CalendarMonth,
+                contentDescription = null,
+                tint = Color(0xFF102A43),
+                modifier = Modifier.size(18.dp),
+              )
+              Text(
+                text = "${monthNameEs(selectedMonth)} $selectedYear",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF102A43),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+
+            IconButton(
+              onClick = onNextMonth,
+              modifier = Modifier.testTag("next_month_button"),
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = "Mes siguiente",
+                tint = Color(0xFF102A43),
+              )
+            }
           }
         }
 
         Box {
           IconButton(
             onClick = { menuExpanded = true },
-            modifier = Modifier.testTag("overflow_menu_button"),
+            modifier = Modifier
+              .clip(CircleShape)
+              .background(Color(0xFF102A43).copy(alpha = 0.45f))
+              .testTag("overflow_menu_button"),
           ) {
             Icon(
               imageVector = Icons.Rounded.MoreVert,
               contentDescription = "Opciones rápidas",
+              tint = Color.White,
             )
           }
 
@@ -144,14 +217,6 @@ fun InstitutionalTopHeader(
               onClick = {
                 menuExpanded = false
                 onOpenTemplates()
-              },
-            )
-            DropdownMenuItem(
-              text = { Text("Vaciar mes actual") },
-              leadingIcon = { Icon(Icons.Rounded.DeleteSweep, contentDescription = null) },
-              onClick = {
-                menuExpanded = false
-                onClearMonth()
               },
             )
             HorizontalDivider()
@@ -171,60 +236,86 @@ fun InstitutionalTopHeader(
 
       Spacer(modifier = Modifier.height(10.dp))
 
-      Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-        modifier = Modifier
-          .fillMaxWidth()
-          .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Row(
+        Surface(
+          shape = MaterialTheme.shapes.small,
+          color = Color(0xFF102A43).copy(alpha = if (hasEntriesInMonth) 0.62f else 0.30f),
           modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          IconButton(
-            onClick = onPrevMonth,
-            modifier = Modifier.testTag("prev_month_button"),
-          ) {
-            Icon(
-              imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-              contentDescription = "Mes anterior",
+            .weight(1f)
+            .clip(MaterialTheme.shapes.small)
+            .border(
+              1.dp,
+              Color.White.copy(alpha = if (hasEntriesInMonth) 0.34f else 0.14f),
+              MaterialTheme.shapes.small,
             )
-          }
-
+            .clickable(enabled = hasEntriesInMonth) { showClearConfirm = true }
+            .minimumInteractiveComponentSize()
+            .testTag("clear_month_button"),
+        ) {
           Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-              .clip(MaterialTheme.shapes.small)
-              .clickable { showPeriodPicker = true }
-              .minimumInteractiveComponentSize()
-              .padding(horizontal = 14.dp, vertical = 8.dp)
-              .testTag("period_picker_button"),
+            horizontalArrangement = Arrangement.Center,
           ) {
             Icon(
-              imageVector = Icons.Rounded.CalendarMonth,
+              imageVector = Icons.Rounded.DeleteSweep,
               contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
+              tint = Color.White.copy(alpha = if (hasEntriesInMonth) 1f else 0.45f),
               modifier = Modifier.size(18.dp),
             )
+            Spacer(modifier = Modifier.size(6.dp))
             Text(
-              text = "${monthNameEs(selectedMonth)} $selectedYear",
-              style = MaterialTheme.typography.titleMedium,
-              color = MaterialTheme.colorScheme.onSurface,
+              text = "Vaciar mes",
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = FontWeight.SemiBold,
+              color = Color.White.copy(alpha = if (hasEntriesInMonth) 1f else 0.45f),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
             )
           }
+        }
 
-          IconButton(
-            onClick = onNextMonth,
-            modifier = Modifier.testTag("next_month_button"),
+        Surface(
+          shape = MaterialTheme.shapes.small,
+          color = if (canRestoreMonth) {
+            ColorIncomeGreen
+          } else {
+            Color(0xFF102A43).copy(alpha = 0.30f)
+          },
+          modifier = Modifier
+            .weight(1f)
+            .clip(MaterialTheme.shapes.small)
+            .border(
+              1.dp,
+              Color.White.copy(alpha = if (canRestoreMonth) 0.55f else 0.14f),
+              MaterialTheme.shapes.small,
+            )
+            .clickable(enabled = canRestoreMonth) { onRestoreMonth() }
+            .minimumInteractiveComponentSize()
+            .testTag("restore_month_button"),
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
           ) {
             Icon(
-              imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-              contentDescription = "Mes siguiente",
+              imageVector = Icons.Rounded.Restore,
+              contentDescription = null,
+              tint = Color.White.copy(alpha = if (canRestoreMonth) 1f else 0.45f),
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.size(6.dp))
+            Text(
+              text = "Recuperar mes",
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = FontWeight.SemiBold,
+              color = Color.White.copy(alpha = if (canRestoreMonth) 1f else 0.45f),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
             )
           }
         }
@@ -240,6 +331,31 @@ fun InstitutionalTopHeader(
       onConfirm = { y, m ->
         showPeriodPicker = false
         onSelectMonthYear(y, m)
+      },
+    )
+  }
+
+  if (showClearConfirm) {
+    AlertDialog(
+      onDismissRequest = { showClearConfirm = false },
+      title = { Text("Vaciar ${monthNameEs(selectedMonth)} $selectedYear") },
+      text = {
+        Text("Se eliminarán los movimientos de este mes. Si fue un error, podrás restaurarlos enseguida con 'Recuperar mes'.")
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            showClearConfirm = false
+            onClearMonth()
+          },
+        ) {
+          Text("Vaciar mes", color = ColorDangerRed, fontWeight = FontWeight.Bold)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showClearConfirm = false }) {
+          Text("Cancelar")
+        }
       },
     )
   }
