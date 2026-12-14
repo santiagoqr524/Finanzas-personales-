@@ -175,6 +175,61 @@ service cloud.firestore {
              data.updatedAt <= request.time;
     }
 
+    function isValidCredit(data) {
+      return data.householdId is string &&
+             data.householdId.size() >= 1 &&
+             data.householdId.size() <= 128 &&
+             isValidMemberList(data.memberEmails) &&
+             data.createdByUid is string &&
+             data.createdByUid.size() >= 1 &&
+             data.createdByUid.size() <= 128 &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 80 &&
+             data.principalBalanceCop is int &&
+             data.principalBalanceCop >= 0 &&
+             data.principalBalanceCop <= 100000000000 &&
+             data.originalPrincipalCop is int &&
+             data.originalPrincipalCop > 0 &&
+             data.originalPrincipalCop <= 100000000000 &&
+             data.eaRatePercent is number &&
+             data.eaRatePercent >= 0 &&
+             data.eaRatePercent <= 200 &&
+             data.totalInstallmentCop is int &&
+             data.totalInstallmentCop > 0 &&
+             data.totalInstallmentCop <= 100000000000 &&
+             data.insuranceCop is int &&
+             data.insuranceCop >= 0 &&
+             data.insuranceCop <= 100000000000 &&
+             data.nextDueYear is int &&
+             data.nextDueYear >= 2000 &&
+             data.nextDueYear <= 2100 &&
+             data.nextDueMonth is int &&
+             data.nextDueMonth >= 1 &&
+             data.nextDueMonth <= 12 &&
+             data.nextDueDay is int &&
+             data.nextDueDay >= 1 &&
+             data.nextDueDay <= 31 &&
+             data.simExtraSingleCop is int &&
+             data.simExtraSingleCop >= 0 &&
+             data.simExtraSingleCop <= 100000000000 &&
+             data.simExtraSingleInstallment is int &&
+             data.simExtraSingleInstallment >= 1 &&
+             data.simExtraSingleInstallment <= 360 &&
+             data.simExtraMonthlyCop is int &&
+             data.simExtraMonthlyCop >= 0 &&
+             data.simExtraMonthlyCop <= 100000000000 &&
+             data.realExtraPayments is map &&
+             data.realExtraPayments.size() <= 360 &&
+             data.linkToMonthlyLists is bool &&
+             data.notes is string &&
+             data.notes.size() <= 300 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
     function isHouseholdEmailMember(householdId) {
       return hasVerifiedEmail() &&
              exists(/databases/$(database)/documents/households/$(householdId)) &&
@@ -354,6 +409,65 @@ service cloud.firestore {
         allow delete: if hasVerifiedEmail() &&
                          isValidId(householdId) &&
                          isValidId(templateId) &&
+                         userEmail() in existing().memberEmails;
+      }
+
+      match /credits/{creditId} {
+        allow get: if hasVerifiedEmail() &&
+                      isValidId(householdId) &&
+                      isValidId(creditId) &&
+                      ((resource == null && isHouseholdEmailMember(householdId)) ||
+                       (resource != null && userEmail() in resource.data.memberEmails));
+        allow list: if hasVerifiedEmail() && userEmail() in resource.data.memberEmails;
+
+        allow create: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(creditId) &&
+                         isValidCredit(incoming()) &&
+                         incoming().householdId == householdId &&
+                         incoming().createdByUid == request.auth.uid &&
+                         userEmail() in incoming().memberEmails &&
+                         incoming().keys().hasAll([
+                           'householdId', 'memberEmails', 'createdByUid', 'name',
+                           'principalBalanceCop', 'originalPrincipalCop', 'eaRatePercent',
+                           'totalInstallmentCop', 'insuranceCop',
+                           'nextDueYear', 'nextDueMonth', 'nextDueDay',
+                           'simExtraSingleCop', 'simExtraSingleInstallment', 'simExtraMonthlyCop',
+                           'realExtraPayments', 'linkToMonthlyLists', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'householdId', 'memberEmails', 'createdByUid', 'name',
+                           'principalBalanceCop', 'originalPrincipalCop', 'eaRatePercent',
+                           'totalInstallmentCop', 'insuranceCop',
+                           'nextDueYear', 'nextDueMonth', 'nextDueDay',
+                           'simExtraSingleCop', 'simExtraSingleInstallment', 'simExtraMonthlyCop',
+                           'realExtraPayments', 'linkToMonthlyLists', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isHouseholdEmailMember(householdId);
+
+        allow update: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(creditId) &&
+                         isValidCredit(incoming()) &&
+                         userEmail() in existing().memberEmails &&
+                         incoming().householdId == existing().householdId &&
+                         incoming().createdByUid == existing().createdByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memberEmails', 'name',
+                           'principalBalanceCop', 'originalPrincipalCop', 'eaRatePercent',
+                           'totalInstallmentCop', 'insuranceCop',
+                           'nextDueYear', 'nextDueMonth', 'nextDueDay',
+                           'simExtraSingleCop', 'simExtraSingleInstallment', 'simExtraMonthlyCop',
+                           'realExtraPayments', 'linkToMonthlyLists', 'notes',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if hasVerifiedEmail() &&
+                         isValidId(householdId) &&
+                         isValidId(creditId) &&
                          userEmail() in existing().memberEmails;
       }
     }

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GroupAdd
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -93,6 +94,7 @@ fun SettingsSection(
   onCreateCategory: (String, String, MovementType) -> Unit,
   onDeleteCategory: (CustomCategory) -> Unit,
   onSavePayDays: (Int, List<Int>) -> Unit,
+  onImportCsv: (String) -> Unit,
   onSignOut: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -111,6 +113,25 @@ fun SettingsSection(
         Toast.makeText(context, "Archivo Excel exportado correctamente.", Toast.LENGTH_SHORT).show()
       } catch (e: Exception) {
         Toast.makeText(context, "No se pudo exportar: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+      }
+    }
+  }
+
+  val importLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.OpenDocument()
+  ) { uri ->
+    if (uri != null) {
+      try {
+        val csvText = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+          it.readText()
+        }.orEmpty()
+        if (csvText.isBlank()) {
+          Toast.makeText(context, "El archivo CSV está vacío.", Toast.LENGTH_SHORT).show()
+        } else {
+          onImportCsv(csvText)
+        }
+      } catch (e: Exception) {
+        Toast.makeText(context, "No se pudo leer el CSV: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
       }
     }
   }
@@ -142,43 +163,60 @@ fun SettingsSection(
       }
     }
 
-    // 2. Exportar a Excel
+    // 2. Exportar e Importar Excel (.csv)
     item(key = "settings_excel") {
       SettingsCard(
         icon = Icons.Rounded.Download,
-        title = "Exportar a Excel",
-        subtitle = "Descarga tus movimientos en formato CSV compatible con Excel",
+        title = "Exportar e Importar Excel",
+        subtitle = "Descarga o importa tus movimientos y créditos en formato .csv",
       ) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Button(
-            onClick = {
-              pendingExportEntries = monthEntries
-              exportLauncher.launch("nido_${monthNameEs(selectedMonth).lowercase()}_$selectedYear.csv")
-            },
-            enabled = monthEntries.isNotEmpty(),
-            modifier = Modifier
-              .weight(1f)
-              .height(48.dp)
-              .testTag("export_month_excel_btn"),
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            Text("Mes actual", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Button(
+              onClick = {
+                pendingExportEntries = monthEntries
+                exportLauncher.launch("nido_${monthNameEs(selectedMonth).lowercase()}_$selectedYear.csv")
+              },
+              enabled = monthEntries.isNotEmpty(),
+              modifier = Modifier
+                .weight(1f)
+                .height(48.dp)
+                .testTag("export_month_excel_btn"),
+            ) {
+              Text("Mes actual", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+
+            OutlinedButton(
+              onClick = {
+                pendingExportEntries = allEntries.filter { it.year.toInt() == selectedYear }
+                exportLauncher.launch("nido_anual_$selectedYear.csv")
+              },
+              enabled = allEntries.any { it.year.toInt() == selectedYear },
+              modifier = Modifier
+                .weight(1f)
+                .height(48.dp)
+                .testTag("export_year_excel_btn"),
+            ) {
+              Text("Año $selectedYear", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
           }
 
           OutlinedButton(
             onClick = {
-              pendingExportEntries = allEntries.filter { it.year.toInt() == selectedYear }
-              exportLauncher.launch("nido_anual_$selectedYear.csv")
+              importLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"))
             },
-            enabled = allEntries.any { it.year.toInt() == selectedYear },
+            enabled = !isMutating,
             modifier = Modifier
-              .weight(1f)
+              .fillMaxWidth()
               .height(48.dp)
-              .testTag("export_year_excel_btn"),
+              .testTag("import_csv_btn"),
           ) {
-            Text("Año $selectedYear", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Importar desde Excel (.csv)", maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
         }
       }

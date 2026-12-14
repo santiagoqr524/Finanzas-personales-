@@ -1,0 +1,24 @@
+,
+,Control y simulación de abonos a capital – 4 créditos
+,Libro de trabajo familiar. Todas las cifras de la hoja Panel salen de los extractos adjuntos; el resto son fórmulas.
+,
+,Cómo se usa
+,"1. En la hoja Panel, las celdas con fondo beige son las que usted edita. Las demás son fórmulas: no las sobrescriba."
+,"2. Datos del extracto (sección 1): saldo de capital, tasa EA, cuota total, seguros incluidos en la cuota y fecha de la próxima cuota."
+,"3. Simulación (sección 2): digite un abono extra único, la cuota en que se aplicaría (1 = la próxima) y, si quiere, un abono extra mensual recurrente."
+,"4. Resultados (sección 4): cuotas restantes, fecha estimada de cancelación, intereses e ahorro, sin abonos vs. con abonos."
+,"5. Control de abonos reales: en cada hoja Plan_* digite el abono realizado en la columna N (Abono extra registrado), en la fila de la cuota en que lo hizo."
+,6. El abono siempre es con reducción de plazo: la cuota se mantiene y el crédito termina antes.
+,"7. Cuando reciba un extracto nuevo: actualice en el Panel saldo, tasa, cuota, seguros y fecha, y borre la columna N del plan (esos abonos ya están reflejados en el saldo del extracto)."
+,
+,Supuestos y límites (léalos)
+,"• Interés mensual = (1 + tasa EA)^(1/12) – 1, aplicado sobre el saldo de capital. Los bancos pueden liquidar por días reales (p. ej., Davivienda liquidó 32 días); la primera cuota puede diferir unos pesos."
+,"• La tasa y los seguros se suponen constantes durante todo el plan. Si la tasa es variable (DTF + spread) o los seguros cambian con el saldo, actualice esos datos con cada extracto."
+,• Las cuotas restantes se estiman con los datos actuales del extracto; no usan el historial de moras ni refinanciaciones. La cuota nº 1 es la próxima por pagar.
+,"• Se usa el saldo de capital, no el 'saldo total' ni el 'valor para pago total', que incluyen intereses causados."
+,"• El plan cubre hasta 360 cuotas por crédito. Si el resultado dice 'Más de 360', revise los datos (la cuota puede no cubrir los intereses)."
+,• Los ahorros nominales favorecen a los créditos de plazo largo. Para decidir dónde abonar primero compare la tasa EA (fila 'Prioridad por tasa').
+,"• Penalizaciones por pago anticipado, retenciones o costos de cada banco no están modelados: confírmelos con la entidad."
+,• Herramienta informativa; no constituye asesoría financiera.
+,
+,Celda con fondo beige = dato que usted edita.

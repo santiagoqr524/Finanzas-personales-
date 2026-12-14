@@ -79,6 +79,42 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["householdId", "memberEmails", "concept", "amountCop", "type", "categoryId", "categoryName", "categoryColorHex", "payDay", "notes", "active", "createdAt", "updatedAt"]
+    },
+    "CreditAccount": {
+      "title": "CreditAccount",
+      "description": "Crédito con datos de extracto, simulación de abonos a capital, control columna N y vinculación opcional a listas del mes.",
+      "type": "object",
+      "properties": {
+        "householdId": { "type": "string" },
+        "memberEmails": { "type": "array" },
+        "createdByUid": { "type": "string" },
+        "name": { "type": "string" },
+        "principalBalanceCop": { "type": "integer" },
+        "originalPrincipalCop": { "type": "integer" },
+        "eaRatePercent": { "type": "number" },
+        "totalInstallmentCop": { "type": "integer" },
+        "insuranceCop": { "type": "integer" },
+        "nextDueYear": { "type": "integer" },
+        "nextDueMonth": { "type": "integer" },
+        "nextDueDay": { "type": "integer" },
+        "simExtraSingleCop": { "type": "integer" },
+        "simExtraSingleInstallment": { "type": "integer" },
+        "simExtraMonthlyCop": { "type": "integer" },
+        "realExtraPayments": { "type": "object" },
+        "linkToMonthlyLists": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "householdId", "memberEmails", "createdByUid", "name",
+        "principalBalanceCop", "originalPrincipalCop", "eaRatePercent",
+        "totalInstallmentCop", "insuranceCop",
+        "nextDueYear", "nextDueMonth", "nextDueDay",
+        "simExtraSingleCop", "simExtraSingleInstallment", "simExtraMonthlyCop",
+        "realExtraPayments", "linkToMonthlyLists", "notes",
+        "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -97,6 +133,10 @@
     "/households/{householdId}/templates/{templateId}": {
       "schema": { "$ref": "#/entities/RecurringTemplate" },
       "description": "Plantillas recurrentes mensuales."
+    },
+    "/households/{householdId}/credits/{creditId}": {
+      "schema": { "$ref": "#/entities/CreditAccount" },
+      "description": "Créditos, simulador de abonos a capital y control de pagos reales."
     }
   }
 }

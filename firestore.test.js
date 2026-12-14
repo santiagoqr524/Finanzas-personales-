@@ -366,3 +366,79 @@ test("First-time Google onboarding: get() non-existent personal household succee
   await assertFails(aliceDb.collection("households").doc(BOB_UID).get());
 });
 
+test("Credits subcollection: owner & shared member can manage credits, Column N abonos, link toggle, while outsider & invalid payloads fail", async () => {
+  const sharedEmails = [ALICE_EMAIL, BOB_EMAIL];
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: ALICE_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: BOB_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const charlieDb = testEnv.authenticatedContext(CHARLIE_UID, {
+    email: CHARLIE_EMAIL,
+    email_verified: true,
+  }).firestore();
+
+  const hhRef = aliceDb.collection("households").doc(HOUSEHOLD_ID);
+  await assertSucceeds(hhRef.set(validHouseholdPayload(sharedEmails)));
+
+  const now = new Date(Date.now() - 1000);
+  const creditRef = hhRef.collection("credits").doc("cred_1");
+  await assertSucceeds(
+    creditRef.set({
+      householdId: HOUSEHOLD_ID,
+      memberEmails: sharedEmails,
+      createdByUid: ALICE_UID,
+      name: "Crédito Vehículo",
+      principalBalanceCop: 28000000,
+      originalPrincipalCop: 35000000,
+      eaRatePercent: 15.2,
+      totalInstallmentCop: 1120000,
+      insuranceCop: 45000,
+      nextDueYear: 2027,
+      nextDueMonth: 1,
+      nextDueDay: 15,
+      simExtraSingleCop: 1500000,
+      simExtraSingleInstallment: 2,
+      simExtraMonthlyCop: 200000,
+      realExtraPayments: { "1": 500000 },
+      linkToMonthlyLists: true,
+      notes: "",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Shared member Bob can list, toggle linkToMonthlyLists, and record Column N real extra payment
+  const bobCredits = bobDb.collection("households").doc(HOUSEHOLD_ID).collection("credits");
+  await assertSucceeds(bobCredits.where("memberEmails", "array-contains", BOB_EMAIL).get());
+  await assertSucceeds(
+    bobCredits.doc("cred_1").update({
+      realExtraPayments: { "1": 500000, "2": 350000 },
+      linkToMonthlyLists: false,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Outsider Charlie cannot read, list, or mutate credits
+  await assertFails(charlieDb.collection("households").doc(HOUSEHOLD_ID).collection("credits").doc("cred_1").get());
+  await assertFails(charlieDb.collection("households").doc(HOUSEHOLD_ID).collection("credits").get());
+  await assertFails(
+    charlieDb.collection("households").doc(HOUSEHOLD_ID).collection("credits").doc("cred_1").update({
+      linkToMonthlyLists: true,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+
+  // Validation rejects installment > 360 or ghost field
+  await assertFails(
+    creditRef.update({
+      simExtraSingleInstallment: 400,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+});
+
+

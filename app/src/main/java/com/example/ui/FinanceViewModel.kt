@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.FinanceRepository
 import com.example.model.AppSection
 import com.example.model.CategoryBreakdownItem
+import com.example.model.CreditAccount
+import com.example.model.CreditComparisonSummary
+import com.example.model.CreditsPortfolioSummary
 import com.example.model.CustomCategory
 import com.example.model.FinanceEntry
 import com.example.model.Household
@@ -15,6 +18,9 @@ import com.example.model.MovementType
 import com.example.model.PeriodMetrics
 import com.example.model.RecurringTemplate
 import com.example.model.UiState
+import com.example.model.buildCreditComparisons
+import com.example.model.computePortfolioSummary
+import com.example.model.parseExcelCsvFile
 import com.example.model.parseHexColor
 import com.example.model.resolvePayDayBucket
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -44,6 +50,10 @@ data class FinanceDashboardUiState(
   val isEditorOpen: Boolean = false,
   val editingEntry: FinanceEntry? = null,
   val isTemplatesSheetOpen: Boolean = false,
+  val isCreditEditorOpen: Boolean = false,
+  val editingCredit: CreditAccount? = null,
+  val isCreditStatementRefresh: Boolean = false,
+  val viewingPlanCreditId: String? = null,
   val isMutating: Boolean = false,
   val snackbarMessage: String? = null,
 )
@@ -142,6 +152,41 @@ class FinanceViewModel(
           }
       }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
+
+  val creditsState: StateFlow<UiState<List<CreditAccount>>> =
+    activeHousehold
+      .flatMapLatest { hh ->
+        if (hh == null) flowOf(UiState.Loading)
+        else repository.observeCredits(hh.id, normalizedEmail)
+          .map<List<CreditAccount>, UiState<List<CreditAccount>>> { UiState.Success(it) }
+          .catch { error ->
+            val firestoreError = generateSequence(error) { it.cause }
+              .filterIsInstance<FirebaseFirestoreException>()
+              .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+            emit(UiState.Error((firestoreError ?: error).localizedMessage ?: "Error cargando créditos."))
+          }
+      }
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
+
+  val creditComparisons: StateFlow<List<CreditComparisonSummary>> =
+    creditsState
+      .map { state ->
+        val list = (state as? UiState.Success)?.data.orEmpty()
+        buildCreditComparisons(list)
+      }
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+  val creditsPortfolioSummary: StateFlow<CreditsPortfolioSummary> =
+    creditComparisons
+      .map(::computePortfolioSummary)
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CreditsPortfolioSummary())
+
+  val activePlanComparison: StateFlow<CreditComparisonSummary?> =
+    combine(creditComparisons, _controls) { items, ctrl ->
+      val targetId = ctrl.viewingPlanCreditId ?: return@combine null
+      items.firstOrNull { it.credit.id == targetId }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
   val configuredPayDays: StateFlow<List<Int>> =
     activeHousehold
@@ -589,6 +634,274 @@ class FinanceViewModel(
     val hh = activeHousehold.value ?: return
     viewModelScope.launch {
       repository.deleteTemplate(hh.id, template.id)
+    }
+  }
+
+  fun openNewCreditEditor() {
+    _controls.update {
+      it.copy(
+        isCreditEditorOpen = true,
+        editingCredit = null,
+        isCreditStatementRefresh = false,
+      )
+    }
+  }
+
+  fun openEditCreditEditor(credit: CreditAccount, refreshStatement: Boolean = false) {
+    _controls.update {
+      it.copy(
+        isCreditEditorOpen = true,
+        editingCredit = credit,
+        isCreditStatementRefresh = refreshStatement,
+      )
+    }
+  }
+
+  fun closeCreditEditor() {
+    _controls.update {
+      it.copy(
+        isCreditEditorOpen = false,
+        editingCredit = null,
+        isCreditStatementRefresh = false,
+      )
+    }
+  }
+
+  fun openCreditPlan(creditId: String) {
+    _controls.update { it.copy(viewingPlanCreditId = creditId) }
+  }
+
+  fun closeCreditPlan() {
+    _controls.update { it.copy(viewingPlanCreditId = null) }
+  }
+
+  fun saveCredit(
+    name: String,
+    principalBalanceCop: Long,
+    originalPrincipalCop: Long,
+    eaRatePercent: Double,
+    totalInstallmentCop: Long,
+    insuranceCop: Long,
+    nextDueYear: Int,
+    nextDueMonth: Int,
+    nextDueDay: Int,
+    simExtraSingleCop: Long,
+    simExtraSingleInstallment: Int,
+    simExtraMonthlyCop: Long,
+    linkToMonthlyLists: Boolean,
+    notes: String,
+    clearRealExtraPayments: Boolean,
+  ) {
+    val hh = activeHousehold.value ?: return
+    val editing = _controls.value.editingCredit
+    viewModelScope.launch {
+      _controls.update { it.copy(isMutating = true) }
+      repository.saveCredit(
+        household = hh,
+        existingCredit = editing,
+        name = name,
+        principalBalanceCop = principalBalanceCop,
+        originalPrincipalCop = originalPrincipalCop,
+        eaRatePercent = eaRatePercent,
+        totalInstallmentCop = totalInstallmentCop,
+        insuranceCop = insuranceCop,
+        nextDueYear = nextDueYear,
+        nextDueMonth = nextDueMonth,
+        nextDueDay = nextDueDay,
+        simExtraSingleCop = simExtraSingleCop,
+        simExtraSingleInstallment = simExtraSingleInstallment,
+        simExtraMonthlyCop = simExtraMonthlyCop,
+        linkToMonthlyLists = linkToMonthlyLists,
+        notes = notes,
+        clearRealExtraPayments = clearRealExtraPayments,
+      ).fold(
+        onSuccess = {
+          _controls.update {
+            it.copy(
+              isMutating = false,
+              isCreditEditorOpen = false,
+              editingCredit = null,
+              isCreditStatementRefresh = false,
+              snackbarMessage = when {
+                editing == null -> "Crédito agregado."
+                clearRealExtraPayments -> "Extracto actualizado y columna N reiniciada."
+                else -> "Crédito y simulación actualizados."
+              },
+            )
+          }
+        },
+        onFailure = { err ->
+          _controls.update {
+            it.copy(
+              isMutating = false,
+              snackbarMessage = err.localizedMessage ?: "No se pudo guardar el crédito.",
+            )
+          }
+        },
+      )
+    }
+  }
+
+  fun deleteCredit(credit: CreditAccount) {
+    val hh = activeHousehold.value ?: return
+    viewModelScope.launch {
+      _controls.update { it.copy(isMutating = true) }
+      repository.deleteCredit(hh.id, credit.id).fold(
+        onSuccess = {
+          _controls.update {
+            it.copy(
+              isMutating = false,
+              isCreditEditorOpen = false,
+              editingCredit = null,
+              viewingPlanCreditId = if (it.viewingPlanCreditId == credit.id) null else it.viewingPlanCreditId,
+              snackbarMessage = "Crédito eliminado.",
+            )
+          }
+        },
+        onFailure = { err ->
+          _controls.update {
+            it.copy(
+              isMutating = false,
+              snackbarMessage = err.localizedMessage ?: "Error al eliminar el crédito.",
+            )
+          }
+        },
+      )
+    }
+  }
+
+  fun toggleCreditLinkToMonthlyLists(credit: CreditAccount) {
+    val hh = activeHousehold.value ?: return
+    val target = !credit.linkToMonthlyLists
+    viewModelScope.launch {
+      repository.toggleCreditLinkToMonthlyLists(hh.id, credit.id, target).fold(
+        onSuccess = {
+          showMessage(
+            if (target) "Vinculación activada: cuotas y abonos de ${credit.name} se conectan con tus listas."
+            else "Vinculación desactivada para ${credit.name}.",
+          )
+        },
+        onFailure = { err ->
+          showMessage(err.localizedMessage ?: "No se pudo cambiar la vinculación.")
+        },
+      )
+    }
+  }
+
+  fun recordRealExtraPayment(
+    credit: CreditAccount,
+    installmentNumber: Int,
+    amountCop: Long,
+  ) {
+    val hh = activeHousehold.value ?: return
+    val ctrl = _controls.value
+    val categories = (categoriesState.value as? UiState.Success)?.data.orEmpty()
+    viewModelScope.launch {
+      _controls.update { it.copy(isMutating = true) }
+      repository.recordRealExtraPayment(
+        household = hh,
+        credit = credit,
+        installmentNumber = installmentNumber,
+        amountCop = amountCop,
+        targetYear = ctrl.selectedYear,
+        targetMonth = ctrl.selectedMonth,
+        categories = categories,
+      ).fold(
+        onSuccess = { createdEntry ->
+          val msg = when {
+            amountCop == 0L -> "Abono de la cuota #$installmentNumber limpiado."
+            createdEntry -> "Abono registrado y agregado a tu lista de ${monthNameEsLocal(ctrl.selectedMonth)}."
+            else -> "Abono a capital registrado en la cuota #$installmentNumber."
+          }
+          _controls.update { it.copy(isMutating = false, snackbarMessage = msg) }
+        },
+        onFailure = { err ->
+          _controls.update {
+            it.copy(
+              isMutating = false,
+              snackbarMessage = err.localizedMessage ?: "No se pudo registrar el abono.",
+            )
+          }
+        },
+      )
+    }
+  }
+
+  fun syncCreditInstallmentToCurrentMonth(credit: CreditAccount) {
+    val hh = activeHousehold.value ?: return
+    val ctrl = _controls.value
+    val categories = (categoriesState.value as? UiState.Success)?.data.orEmpty()
+    val inMonth = monthEntries.value
+    viewModelScope.launch {
+      _controls.update { it.copy(isMutating = true) }
+      repository.syncCreditInstallmentToMonth(
+        household = hh,
+        credit = credit,
+        year = ctrl.selectedYear,
+        month = ctrl.selectedMonth,
+        categories = categories,
+        existingMonthEntries = inMonth,
+      ).fold(
+        onSuccess = { created ->
+          _controls.update {
+            it.copy(
+              isMutating = false,
+              snackbarMessage = if (created) {
+                "Cuota de ${credit.name} agregada a ${monthNameEsLocal(ctrl.selectedMonth)} (Día ${credit.nextDueDay})."
+              } else {
+                "La cuota de ${credit.name} ya existe en este mes."
+              },
+            )
+          }
+        },
+        onFailure = { err ->
+          _controls.update {
+            it.copy(
+              isMutating = false,
+              snackbarMessage = err.localizedMessage ?: "No se pudo vincular la cuota al mes.",
+            )
+          }
+        },
+      )
+    }
+  }
+
+  private fun monthNameEsLocal(month: Int): String =
+    com.example.model.monthNameEs(month)
+
+  fun importFromCsv(csvText: String) {
+    val hh = activeHousehold.value ?: return
+    val ctrl = _controls.value
+    val categories = (categoriesState.value as? UiState.Success)?.data.orEmpty()
+    val parsed = parseExcelCsvFile(
+      csvText = csvText,
+      fallbackYear = ctrl.selectedYear,
+      fallbackMonth = ctrl.selectedMonth,
+    )
+    if (parsed.entries.isEmpty() && parsed.credits.isEmpty()) {
+      showMessage("No se encontraron filas válidas en el archivo .csv.")
+      return
+    }
+    viewModelScope.launch {
+      _controls.update { it.copy(isMutating = true) }
+      repository.importCsvData(hh, parsed, categories).fold(
+        onSuccess = { (importedEntries, importedCredits) ->
+          val msg = when {
+            importedCredits > 0 -> "Se importaron $importedCredits créditos desde CSV."
+            parsed.skippedRows > 0 -> "Se importaron $importedEntries movimientos (${parsed.skippedRows} filas omitidas)."
+            else -> "Se importaron $importedEntries movimientos desde CSV."
+          }
+          _controls.update { it.copy(isMutating = false, snackbarMessage = msg) }
+        },
+        onFailure = { err ->
+          _controls.update {
+            it.copy(
+              isMutating = false,
+              snackbarMessage = err.localizedMessage ?: "No se pudo importar el archivo CSV.",
+            )
+          }
+        },
+      )
     }
   }
 

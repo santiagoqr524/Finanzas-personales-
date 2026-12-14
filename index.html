@@ -829,11 +829,11 @@
         bottom: 0;
         z-index: 45;
         display: grid;
-        grid-template-columns: 1fr 1.15fr 1fr;
-        gap: 6px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
         background: var(--surface);
         border-top: 1px solid var(--border);
-        padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
         box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
       }
 
@@ -841,12 +841,15 @@
         border: 1px solid var(--border);
         background: var(--surface-alt);
         color: var(--text);
-        border-radius: 12px;
+        border-radius: 11px;
         min-height: 44px;
-        font-size: 0.82rem;
+        font-size: clamp(0.72rem, 2.8vw, 0.8rem);
         font-weight: 700;
         cursor: pointer;
-        padding: 6px 8px;
+        padding: 6px 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .mobile-bottom-nav button.active {
@@ -855,10 +858,9 @@
         color: #fff;
       }
 
-      .mobile-bottom-nav button.nav-add {
-        background: var(--green);
-        border-color: var(--green);
-        color: #fff;
+      .fab-add {
+        bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+        right: 16px !important;
       }
     }
 
@@ -894,6 +896,331 @@
 
     @media (max-width: 330px) {
       .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Multicolor Floating Action Button */
+    .fab-add {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 48;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .fab-add:active {
+      transform: scale(0.94);
+    }
+
+    /* Credits Tab & Plan Styles */
+    :root {
+      --lila: #9b72cf;
+      --cafe: #8b5a2b;
+    }
+
+    .credits-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .credits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .credit-card {
+      display: flex;
+      align-items: stretch;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .credit-stripe {
+      width: 6px;
+      background: var(--lila);
+      flex-shrink: 0;
+    }
+
+    .credit-inner {
+      flex: 1;
+      padding: clamp(12px, 3vw, 16px);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .credit-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .credit-title {
+      margin: 0;
+      font-size: clamp(1rem, 3.6vw, 1.1rem);
+      font-weight: 800;
+      color: var(--navy);
+      word-break: break-word;
+    }
+
+    .credit-balance {
+      font-size: clamp(0.95rem, 3.4vw, 1.05rem);
+      font-weight: 700;
+      color: var(--lila);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .priority-badge {
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+      background: rgba(155, 114, 207, 0.14);
+      color: var(--lila);
+    }
+
+    .priority-badge.top {
+      background: rgba(139, 90, 43, 0.15);
+      color: var(--cafe);
+    }
+
+    .credit-progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+
+    .credit-progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--lila);
+    }
+
+    .credit-compare-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .credit-compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .credit-compare-col h4 {
+      margin: 0 0 2px;
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .credit-compare-col .cuotas {
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .credit-compare-col .meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .credit-savings-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(46, 168, 116, 0.12);
+      color: #16794f;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .credit-link-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .credit-link-box.active {
+      background: rgba(46, 168, 116, 0.07);
+      border-color: rgba(46, 168, 116, 0.38);
+    }
+
+    .credit-link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .switch-pill {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      border-radius: 99px;
+      background: #cbd5e1;
+      border: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .switch-pill::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: transform 0.15s ease;
+    }
+
+    .switch-pill.on {
+      background: var(--green);
+    }
+
+    .switch-pill.on::after {
+      transform: translateX(20px);
+    }
+
+    .credit-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-cafe {
+      background: var(--cafe);
+      border-color: var(--cafe);
+      color: #fff;
+    }
+
+    .btn-cafe:hover {
+      background: #734922;
+      border-color: #734922;
+      color: #fff;
+    }
+
+    .guide-box {
+      background: rgba(16, 42, 67, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+      line-height: 1.48;
+      color: var(--text);
+    }
+
+    .warn-box {
+      background: rgba(229, 72, 104, 0.1);
+      border: 1px solid rgba(229, 72, 104, 0.35);
+      color: #b91c1c;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+
+    .plan-preview-box {
+      background: rgba(46, 168, 116, 0.08);
+      border: 1px solid rgba(46, 168, 116, 0.35);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      margin-bottom: 12px;
+    }
+
+    .modal.modal-wide {
+      max-width: 680px;
+    }
+
+    .plan-edit-bar {
+      background: rgba(139, 90, 43, 0.09);
+      border: 1px solid rgba(139, 90, 43, 0.35);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+
+    .plan-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 50dvh;
+      overflow-y: auto;
+      padding-right: 2px;
+      margin-bottom: 10px;
+    }
+
+    .plan-row {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 11px;
+      background: var(--surface);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .plan-row.has-real {
+      background: rgba(139, 90, 43, 0.07);
+      border-color: rgba(139, 90, 43, 0.45);
+    }
+
+    .plan-row.editing {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 2px rgba(16, 42, 67, 0.12);
+    }
+
+    .plan-row-top, .plan-row-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
     }
   </style>
 </head>
@@ -957,9 +1284,10 @@
           <select id="yearSelect" aria-label="Año"></select>
           <button type="button" id="nextMonthBtn" title="Mes siguiente" aria-label="Mes siguiente">&#9654;</button>
         </div>
-        <button type="button" class="btn btn-primary desktop-only" id="addBtn">+ Nuevo movimiento</button>
         <button type="button" class="btn" id="clearMonthBtn">Vaciar mes</button>
-        <button type="button" class="btn desktop-only" id="navDashboardBtn">Panel</button>
+        <button type="button" class="btn desktop-only" id="navDashboardBtn">Listas</button>
+        <button type="button" class="btn desktop-only" id="navCreditsBtn">Créditos</button>
+        <button type="button" class="btn desktop-only" id="navAnalyticsBtn">Gráficas</button>
         <button type="button" class="btn desktop-only" id="navSettingsBtn">Configuración</button>
       </div>
     </header>
@@ -967,30 +1295,54 @@
     <div id="dashboardView">
       <section class="kpi-grid" id="monthKpis"></section>
 
-      <main class="main-grid">
-        <section class="panel">
-          <div class="segmented" role="tablist" id="payDayTabsContainer"></div>
-          <div class="subbar" id="checklistSubbar"></div>
-          <div class="checklist" id="checklistContainer"></div>
-        </section>
+      <section class="panel">
+        <div class="segmented" role="tablist" id="payDayTabsContainer"></div>
+        <div class="subbar" id="checklistSubbar"></div>
+        <div class="checklist" id="checklistContainer"></div>
+      </section>
+    </div>
 
-        <aside class="panel">
-          <div class="segmented" role="tablist" id="chartFilterContainer"></div>
-          <div id="chartScopeSummary" class="subbar"></div>
+    <div id="analyticsView" style="display:none;">
+      <section class="panel">
+        <div class="segmented" role="tablist" id="chartFilterContainer"></div>
+        <div id="chartScopeSummary" class="subbar"></div>
 
-          <h2 class="chart-section-title">Gastos por categoría</h2>
-          <p class="chart-sub">Barra sólida = realizado &bull; Fondo tenue = total asignado</p>
-          <div class="cat-bars" id="categoryChart"></div>
+        <h2 class="chart-section-title">Gastos por categoría</h2>
+        <p class="chart-sub">Barra sólida = realizado &bull; Fondo tenue = total asignado</p>
+        <div class="cat-bars" id="categoryChart"></div>
 
-          <h2 class="chart-section-title" id="annualTitle">Resumen Anual</h2>
-          <p class="chart-sub">
-            <span style="color:#2ea874;font-weight:700;">&#9632; Ingresos</span> &nbsp;
-            <span style="color:#102a43;font-weight:700;">&#9632; Gastos</span>
-          </p>
-          <div class="annual-chart" id="annualChart"></div>
-          <div id="annualTotals" class="subbar" style="margin-bottom:0;"></div>
-        </aside>
-      </main>
+        <h2 class="chart-section-title" id="annualTitle">Resumen Anual</h2>
+        <p class="chart-sub">
+          <span style="color:#2ea874;font-weight:700;">&#9632; Ingresos</span> &nbsp;
+          <span style="color:#102a43;font-weight:700;">&#9632; Gastos</span>
+        </p>
+        <div class="annual-chart" id="annualChart"></div>
+        <div id="annualTotals" class="subbar" style="margin-bottom:0;"></div>
+      </section>
+    </div>
+
+    <div id="creditsView" style="display:none;">
+      <section class="kpi-grid" id="creditsKpis"></section>
+
+      <div class="credits-toolbar">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn btn-primary" id="newCreditTopBtn">+ Agregar crédito</button>
+          <button type="button" class="btn" id="toggleCreditsGuideBtn">Cómo se calcula</button>
+          <button type="button" class="btn" id="exportCreditsCsvBtn" style="display:none;">Exportar a Excel (.csv)</button>
+        </div>
+      </div>
+
+      <div id="creditsGuideBox" class="guide-box" style="display:none;">
+        <strong>Reglas de simulación y control (extractos + abonos a capital):</strong>
+        <ul style="margin:6px 0 0;padding-left:18px;">
+          <li>Ingresa el <strong>saldo de capital</strong> del extracto (no el saldo total ni pago total), la tasa EA, cuota total, seguros y fecha de próxima cuota.</li>
+          <li><strong>Fórmula:</strong> interés mensual = <code>(1 + tasa EA)^(1/12) − 1</code> sobre el saldo de capital. Los abonos siempre <strong>reducen plazo</strong> manteniendo la cuota.</li>
+          <li>El plan proyecta hasta <strong>360 cuotas</strong>. Usa <strong>Prioridad por tasa EA</strong> para identificar qué crédito conviene abonar primero.</li>
+          <li>Al llegar un extracto nuevo, usa <strong>Nuevo extracto</strong> para actualizar los valores y reiniciar los abonos reales de la Columna N.</li>
+        </ul>
+      </div>
+
+      <div class="credits-list" id="creditsListContainer"></div>
     </div>
 
     <div id="settingsView" style="display:none;">
@@ -1022,12 +1374,19 @@
         </section>
 
         <section class="panel">
-          <h2 class="chart-section-title">Exportar a Excel</h2>
-          <p class="chart-sub">Descarga un archivo CSV compatible directamente con Microsoft Excel y Google Sheets.</p>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+          <h2 class="chart-section-title">Exportar e Importar Excel (.csv)</h2>
+          <p class="chart-sub">Descarga tus datos o importa un archivo .csv exportado desde una versión anterior de la app.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <button type="button" class="btn btn-primary" id="exportMonthCsvBtn">Exportar mes actual (.csv)</button>
             <button type="button" class="btn" id="exportYearCsvBtn">Exportar año completo (.csv)</button>
+            <button type="button" class="btn" id="exportSettingsCreditsCsvBtn">Exportar créditos (.csv)</button>
           </div>
+          <input id="importCsvInput" type="file" accept=".csv,text/csv" style="display:none;" />
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
+            <button type="button" class="btn" id="importCsvBtn" style="border-color:var(--navy);color:var(--navy);">Importar desde Excel (.csv)</button>
+            <span style="font-size:0.75rem;color:var(--muted);">Soporta movimientos y créditos (.csv)</span>
+          </div>
+          <div id="importCsvStatus" class="guide-box" style="display:none;margin-bottom:12px;"></div>
 
           <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
 
@@ -1069,10 +1428,21 @@
 
   <!-- Mobile Fixed Bottom Navigation -->
   <nav id="mobileBottomNav" class="mobile-bottom-nav" style="display:none;" aria-label="Navegación móvil">
-    <button type="button" id="mNavDashboardBtn" class="active">Listas y Gráficas</button>
-    <button type="button" id="mNavAddBtn" class="nav-add">+ Nuevo</button>
-    <button type="button" id="mNavSettingsBtn">Configuración</button>
+    <button type="button" id="mNavDashboardBtn" class="active">Listas</button>
+    <button type="button" id="mNavCreditsBtn">Créditos</button>
+    <button type="button" id="mNavAnalyticsBtn">Gráficas</button>
+    <button type="button" id="mNavSettingsBtn">Config</button>
   </nav>
+
+  <!-- Floating Multicolor + Action Button -->
+  <button type="button" id="fabAddBtn" class="fab-add" style="display:none;" title="Agregar movimiento" aria-label="Agregar movimiento">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <line x1="14" y1="4" x2="14" y2="14" stroke="#E54868" stroke-width="4" stroke-linecap="round" />
+      <line x1="4" y1="14" x2="14" y2="14" stroke="#F4C430" stroke-width="4" stroke-linecap="round" />
+      <line x1="14" y1="14" x2="14" y2="24" stroke="#2EA874" stroke-width="4" stroke-linecap="round" />
+      <line x1="14" y1="14" x2="24" y2="14" stroke="#3B82F6" stroke-width="4" stroke-linecap="round" />
+    </svg>
+  </button>
 
   <!-- Create/Edit Modal -->
   <div class="modal-backdrop" id="editorModal">
@@ -1129,6 +1499,134 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Create/Edit Credit Modal -->
+  <div class="modal-backdrop" id="creditEditorModal">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="creditModalTitle">
+      <h2 id="creditModalTitle">Nuevo crédito</h2>
+      <div id="creditRefreshBanner" class="guide-box" style="display:none;background:rgba(155,114,207,0.1);border-color:rgba(155,114,207,0.4);">
+        <strong>Extracto nuevo:</strong> actualiza saldo de capital, tasa EA, cuota y fecha. Puedes limpiar la Columna N porque esos abonos ya quedaron descontados en el nuevo extracto.
+      </div>
+      <form id="creditForm">
+        <p style="margin:0 0 8px;font-size:0.82rem;font-weight:800;color:var(--navy);">1. Datos del extracto</p>
+        <div class="field">
+          <label for="cName">Nombre del crédito (ej. Hipotecario, Libre Inversión)</label>
+          <input id="cName" type="text" maxlength="80" required placeholder="Nombre de tu crédito" />
+        </div>
+        <div class="field">
+          <label for="cPrincipal">Saldo de capital actual (COP)</label>
+          <input id="cPrincipal" type="number" min="0" step="1" required placeholder="45000000" />
+          <small style="color:var(--muted);font-size:0.74rem;">Usa el saldo de capital del extracto, no el saldo total ni pago total.</small>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="cOriginal">Saldo original (opcional, COP)</label>
+            <input id="cOriginal" type="number" min="0" step="1" placeholder="Igual al actual si lo dejas vacío" />
+          </div>
+          <div class="field">
+            <label for="cEaRate">Tasa EA (%)</label>
+            <input id="cEaRate" type="number" min="0" max="200" step="0.01" required placeholder="14.50" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="cInstallment">Cuota total mensual (COP)</label>
+            <input id="cInstallment" type="number" min="1" step="1" required placeholder="1250000" />
+          </div>
+          <div class="field">
+            <label for="cInsurance">Seguros incluidos en cuota (COP)</label>
+            <input id="cInsurance" type="number" min="0" step="1" value="0" placeholder="0" />
+          </div>
+        </div>
+
+        <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:5px;">Fecha de próxima cuota (Cuota #1)</label>
+        <div style="display:grid;grid-template-columns:0.7fr 1.3fr 0.9fr;gap:8px;margin-bottom:12px;">
+          <div class="field" style="margin-bottom:0;">
+            <select id="cDueDay" aria-label="Día de cuota"></select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <select id="cDueMonth" aria-label="Mes de cuota"></select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <select id="cDueYear" aria-label="Año de cuota"></select>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+        <p style="margin:0 0 8px;font-size:0.82rem;font-weight:800;color:var(--cafe);">2. Simulación de abonos a capital (reduce plazo)</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="cSimSingle">Abono extra único (COP)</label>
+            <input id="cSimSingle" type="number" min="0" step="1" value="0" />
+          </div>
+          <div class="field">
+            <label for="cSimSingleRow">Aplicar en cuota # (1 = próxima)</label>
+            <input id="cSimSingleRow" type="number" min="1" max="360" step="1" value="1" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cSimMonthly">Abono extra mensual recurrente (opcional, COP)</label>
+          <input id="cSimMonthly" type="number" min="0" step="1" value="0" />
+        </div>
+
+        <div id="creditSimPreview" class="plan-preview-box" style="display:none;"></div>
+
+        <label class="checkbox-row" id="cClearRealExtrasWrap" style="display:none;">
+          <input type="checkbox" id="cClearRealExtras" />
+          <span id="cClearRealExtrasLabel">Limpiar Columna N (abonos reales ya aplicados al nuevo extracto)</span>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="cLinkToLists" />
+          <span>Vincular cuotas y abonos con las listas del mes</span>
+        </label>
+
+        <div class="field">
+          <label for="cNotes">Notas / entidad (opcional)</label>
+          <textarea id="cNotes" rows="2" maxlength="300" placeholder="Número de obligación o notas del extracto"></textarea>
+        </div>
+
+        <div id="creditFormError" class="auth-error" style="display:none;"></div>
+
+        <div class="modal-footer">
+          <div>
+            <button type="button" class="btn btn-danger" id="deleteCreditBtn" style="display:none;">Eliminar</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn" id="cancelCreditBtn">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="saveCreditSubmitBtn">Guardar crédito</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Plan_* (360-row Amortization & Column N Real Extras) Modal -->
+  <div class="modal-backdrop" id="creditPlanModal">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
+      <h2 id="planModalTitle" style="margin-bottom:4px;">Plan_* — Amortización</h2>
+      <p id="planModalSub" class="chart-sub" style="margin-bottom:10px;"></p>
+
+      <div id="planSummaryBar" class="subbar"></div>
+
+      <div id="planEditBar" class="plan-edit-bar" style="display:none;">
+        <div style="font-size:0.82rem;font-weight:800;margin-bottom:4px;" id="planEditTitle">Cuota #1</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px;" id="planEditHint"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <input id="planRealAmountInput" type="number" min="0" step="1" placeholder="Abono real COP (0 para limpiar)" style="flex:1 1 180px;padding:9px 11px;border-radius:10px;border:1px solid var(--border);" />
+          <button type="button" class="btn btn-cafe" id="savePlanAbonoBtn">Guardar Col. N</button>
+          <button type="button" class="btn" id="cancelPlanAbonoBtn">Cerrar</button>
+        </div>
+      </div>
+
+      <div id="creditPlanRows" class="plan-rows"></div>
+
+      <div class="modal-footer" style="margin-top:8px;">
+        <span style="font-size:0.74rem;color:var(--muted);">Toca cualquier cuota para registrar o editar el abono real.</span>
+        <button type="button" class="btn btn-primary" id="closePlanModalBtn">Cerrar plan</button>
+      </div>
     </div>
   </div>
 
@@ -1215,12 +1713,18 @@
       categories: [],
       entries: [],
       templates: [],
+      credits: [],
       section: "DASHBOARD",
       year: now.getFullYear(),
       month: now.getMonth() + 1,
       payDayTab: 1,
       chartDayFilter: null,
       editingId: null,
+      editingCreditId: null,
+      creditRefreshMode: false,
+      viewingPlanCreditId: null,
+      editingPlanRowNum: null,
+      showCreditsGuide: false,
       selectedColor: SWATCHES[0],
       draftPayCount: 2,
       draftPayDays: [1, 15],
@@ -1228,12 +1732,14 @@
       unsubCategories: null,
       unsubEntries: null,
       unsubTemplates: null,
+      unsubCredits: null,
     };
 
     function clearSubListeners() {
       if (state.unsubCategories) { state.unsubCategories(); state.unsubCategories = null; }
       if (state.unsubEntries) { state.unsubEntries(); state.unsubEntries = null; }
       if (state.unsubTemplates) { state.unsubTemplates(); state.unsubTemplates = null; }
+      if (state.unsubCredits) { state.unsubCredits(); state.unsubCredits = null; }
     }
 
     function clearAllListeners() {
@@ -1448,6 +1954,16 @@
         },
         onSnapErr("plantillas")
       );
+
+      state.unsubCredits = onSnapshot(
+        query(collection(db, "households", householdId, "credits"), where("memberEmails", "array-contains", state.email)),
+        (snap) => {
+          state.credits = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          render();
+          if (state.viewingPlanCreditId) renderCreditPlanModal();
+        },
+        onSnapErr("créditos")
+      );
     }
 
     function subscribeUserHouseholds(user) {
@@ -1502,16 +2018,51 @@
         ? `Espacio compartido (${memberCount} correos)`
         : state.email;
 
+      const isCredits = state.section === "CREDITS";
+      const isAnalytics = state.section === "ANALYTICS";
       const isSettings = state.section === "SETTINGS";
-      document.getElementById("dashboardView").style.display = isSettings ? "none" : "block";
+      const isDashboard = !isCredits && !isAnalytics && !isSettings;
+
+      document.getElementById("dashboardView").style.display = isDashboard ? "block" : "none";
+      document.getElementById("analyticsView").style.display = isAnalytics ? "block" : "none";
+      document.getElementById("creditsView").style.display = isCredits ? "block" : "none";
       document.getElementById("settingsView").style.display = isSettings ? "block" : "none";
-      document.getElementById("navDashboardBtn").className = isSettings ? "btn desktop-only" : "btn btn-primary desktop-only";
+
+      document.getElementById("navDashboardBtn").className = isDashboard ? "btn btn-primary desktop-only" : "btn desktop-only";
+      document.getElementById("navCreditsBtn").className = isCredits ? "btn btn-primary desktop-only" : "btn desktop-only";
+      document.getElementById("navAnalyticsBtn").className = isAnalytics ? "btn btn-primary desktop-only" : "btn desktop-only";
       document.getElementById("navSettingsBtn").className = isSettings ? "btn btn-primary desktop-only" : "btn desktop-only";
-      document.getElementById("mNavDashboardBtn").classList.toggle("active", !isSettings);
+
+      document.getElementById("mNavDashboardBtn").classList.toggle("active", isDashboard);
+      document.getElementById("mNavCreditsBtn").classList.toggle("active", isCredits);
+      document.getElementById("mNavAnalyticsBtn").classList.toggle("active", isAnalytics);
       document.getElementById("mNavSettingsBtn").classList.toggle("active", isSettings);
+
+      const clearMonthBtn = document.getElementById("clearMonthBtn");
+      clearMonthBtn.style.display = isDashboard ? "" : "none";
+
+      const fabBtn = document.getElementById("fabAddBtn");
+      if (isSettings) {
+        fabBtn.style.display = "none";
+      } else {
+        fabBtn.style.display = "inline-flex";
+        const fabLabel = isCredits ? "Agregar crédito" : "Agregar movimiento";
+        fabBtn.title = fabLabel;
+        fabBtn.setAttribute("aria-label", fabLabel);
+      }
 
       if (isSettings) {
         renderSettings();
+        return;
+      }
+
+      if (isCredits) {
+        renderCreditsView();
+        return;
+      }
+
+      if (isAnalytics) {
+        renderCharts(monthEntries(), configuredPayDays());
         return;
       }
 
@@ -1634,8 +2185,6 @@
           el.onclick = () => openEditor(el.getAttribute("data-edit-id"));
         });
       }
-
-      renderCharts(inMonth, payDays);
     }
 
     function renderCharts(inMonth, payDays) {
@@ -1911,12 +2460,13 @@
         updatedAt: serverTimestamp(),
       });
 
-      const [catsSnap, entriesSnap, tplsSnap] = await Promise.all([
+      const [catsSnap, entriesSnap, tplsSnap, creditsSnap] = await Promise.all([
         getDocs(query(collection(db, "households", hh.id, "categories"), where("memberEmails", "array-contains", state.email))),
         getDocs(query(collection(db, "households", hh.id, "entries"), where("memberEmails", "array-contains", state.email))),
         getDocs(query(collection(db, "households", hh.id, "templates"), where("memberEmails", "array-contains", state.email))),
+        getDocs(query(collection(db, "households", hh.id, "credits"), where("memberEmails", "array-contains", state.email))),
       ]);
-      const refs = [...catsSnap.docs, ...entriesSnap.docs, ...tplsSnap.docs].map((d) => d.ref);
+      const refs = [...catsSnap.docs, ...entriesSnap.docs, ...tplsSnap.docs, ...creditsSnap.docs].map((d) => d.ref);
       for (let i = 0; i < refs.length; i += 400) {
         const batch = writeBatch(db);
         refs.slice(i, i + 400).forEach((ref) => {
@@ -1955,6 +2505,293 @@
       a.download = filename;
       a.click();
       URL.revokeObjectURL(a.href);
+    }
+
+    function normalizeCsvKey(raw) {
+      return String(raw || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function parseCsvRecords(rawText) {
+      const cleaned = String(rawText || "")
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n");
+      const lines = cleaned.split("\n");
+      let forcedDelimiter = null;
+      if (lines.length && lines[0].trim().toLowerCase().startsWith("sep=")) {
+        const sepCandidate = lines[0].trim().slice(4, 5);
+        if (sepCandidate) forcedDelimiter = sepCandidate;
+        lines.shift();
+      }
+      const body = lines.join("\n").trim();
+      if (!body) return [];
+
+      const firstLine = lines.find((l) => l.trim().length > 0) || "";
+      const delimiter = forcedDelimiter || ((firstLine.split(";").length >= firstLine.split(",").length) ? ";" : ",");
+
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+      for (let i = 0; i < body.length; i++) {
+        const ch = body[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (i + 1 < body.length && body[i + 1] === '"') {
+              cell += '"';
+              i++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delimiter) {
+            row.push(cell.trim());
+            cell = "";
+          } else if (ch === "\n") {
+            row.push(cell.trim());
+            cell = "";
+            if (row.some((c) => c.length > 0)) rows.push(row);
+            row = [];
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        if (row.some((c) => c.length > 0)) rows.push(row);
+      }
+      return rows;
+    }
+
+    function parseMonthValue(raw, fallback) {
+      const num = parseInt(String(raw || "").trim(), 10);
+      if (!Number.isNaN(num) && num >= 1 && num <= 12) return num;
+      const norm = normalizeCsvKey(raw);
+      const fullIdx = MONTHS.findIndex((m) => normalizeCsvKey(m) === norm);
+      if (fullIdx >= 0) return fullIdx + 1;
+      const shortIdx = MONTHS_SHORT.findIndex((m) => normalizeCsvKey(m) === norm || norm.startsWith(normalizeCsvKey(m)));
+      if (shortIdx >= 0) return shortIdx + 1;
+      return fallback;
+    }
+
+    function parseCopDigits(raw) {
+      const cleaned = String(raw || "")
+        .replace(/\$|COP|\.|,|\s+/gi, "");
+      const val = parseInt(cleaned, 10);
+      return Number.isNaN(val) ? 0 : Math.max(0, val);
+    }
+
+    function parseBooleanEs(raw, defaultValue) {
+      const norm = normalizeCsvKey(raw);
+      if (["realizado", "pagado", "si", "true", "1", "yes", "completado", "hecho"].includes(norm)) return true;
+      if (["pendiente", "no", "false", "0"].includes(norm)) return false;
+      return defaultValue;
+    }
+
+    async function importCsvText(csvText) {
+      const hh = activeHousehold();
+      const statusBox = document.getElementById("importCsvStatus");
+      if (!hh) return;
+
+      const records = parseCsvRecords(csvText);
+      if (records.length < 2) {
+        statusBox.textContent = "No se encontraron filas válidas en el archivo .csv.";
+        statusBox.style.display = "block";
+        return;
+      }
+
+      const headers = records[0].map(normalizeCsvKey);
+      const colIndex = (...aliases) => headers.findIndex((h) => aliases.some((a) => h === a || h.includes(a)));
+
+      const isCreditsCsv = colIndex("credito", "nombrecredito") >= 0 && colIndex("saldocapital", "saldocapitalcop") >= 0;
+
+      if (isCreditsCsv) {
+        const idxName = colIndex("credito", "nombre");
+        const idxBal = colIndex("saldocapitalcop", "saldocapital");
+        const idxEa = colIndex("tasaeapct", "tasaea", "ea");
+        const idxCuota = colIndex("cuotatotalcop", "cuotatotal", "cuota");
+        const idxSeg = colIndex("seguroscop", "seguros");
+        const idxNext = colIndex("proximacuota", "proxima");
+        const idxLink = colIndex("vinculadoalistas", "vinculado");
+
+        const ops = [];
+        for (const row of records.slice(1)) {
+          const name = String(row[idxName] || "").trim().slice(0, 80);
+          const principalBalanceCop = Math.min(100000000000, parseCopDigits(row[idxBal]));
+          const eaRatePercent = parseFloat(String(row[idxEa] || "").replace("%", "").replace(",", ".").trim());
+          const totalInstallmentCop = Math.min(100000000000, parseCopDigits(row[idxCuota]));
+          const insuranceCop = idxSeg >= 0 ? Math.min(100000000000, parseCopDigits(row[idxSeg])) : 0;
+          if (!name || Number.isNaN(eaRatePercent) || totalInstallmentCop <= 0) continue;
+
+          let nextDueDay = 15, nextDueMonth = state.month, nextDueYear = state.year;
+          if (idxNext >= 0 && row[idxNext]) {
+            const parts = String(row[idxNext]).trim().split(/\s+/);
+            if (parts.length >= 3) {
+              nextDueDay = Math.min(31, Math.max(1, parseInt(parts[0], 10) || 15));
+              nextDueMonth = parseMonthValue(parts[1], state.month);
+              nextDueYear = Math.min(2100, Math.max(2000, parseInt(parts[2], 10) || state.year));
+            }
+          }
+          const linkToMonthlyLists = idxLink >= 0 ? parseBooleanEs(row[idxLink], false) : false;
+
+          ops.push({
+            ref: doc(collection(db, "households", hh.id, "credits")),
+            payload: {
+              householdId: hh.id,
+              memberEmails: hh.memberEmails,
+              createdByUid: state.user.uid,
+              name,
+              principalBalanceCop,
+              originalPrincipalCop: Math.max(1, principalBalanceCop),
+              eaRatePercent: Math.min(200, Math.max(0, eaRatePercent)),
+              totalInstallmentCop,
+              insuranceCop,
+              nextDueYear,
+              nextDueMonth,
+              nextDueDay,
+              simExtraSingleCop: 0,
+              simExtraSingleInstallment: 1,
+              simExtraMonthlyCop: 0,
+              realExtraPayments: {},
+              linkToMonthlyLists,
+              notes: "Importado desde CSV",
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            },
+          });
+        }
+
+        if (!ops.length) {
+          statusBox.textContent = "No se encontraron créditos válidos para importar.";
+          statusBox.style.display = "block";
+          return;
+        }
+
+        for (let i = 0; i < ops.length; i += 350) {
+          const batch = writeBatch(db);
+          ops.slice(i, i + 350).forEach((o) => batch.set(o.ref, o.payload));
+          await batch.commit();
+        }
+        statusBox.textContent = `Se importaron ${ops.length} créditos desde CSV correctamente.`;
+        statusBox.style.display = "block";
+        return;
+      }
+
+      const idxYear = colIndex("ano", "anio", "year");
+      const idxMonth = colIndex("mes", "month");
+      const idxDay = colIndex("diadepago", "diapago", "dia", "payday");
+      const idxConcept = colIndex("concepto", "concept", "nombre", "descripcion");
+      const idxType = colIndex("tipo", "type");
+      const idxCat = colIndex("categoria", "category");
+      const idxAmount = colIndex("montocop", "monto", "valor", "amount");
+      const idxDone = colIndex("estado", "realizado", "completed", "status");
+      const idxRec = colIndex("recurrente", "recurring");
+      const idxNotes = colIndex("notas", "notes", "nota");
+
+      if (idxConcept < 0 || idxAmount < 0) {
+        statusBox.textContent = "El archivo .csv debe incluir columnas 'Concepto' y 'Monto (COP)'.";
+        statusBox.style.display = "block";
+        return;
+      }
+
+      const catLookup = {};
+      state.categories.forEach((c) => {
+        catLookup[`${c.type}|${normalizeCsvKey(c.name)}`] = c;
+      });
+
+      const ops = [];
+      let skipped = 0;
+      for (const row of records.slice(1)) {
+        const concept = String(row[idxConcept] || "").trim().slice(0, 80);
+        const amountCop = Math.min(100000000000, parseCopDigits(row[idxAmount]));
+        if (!concept || amountCop <= 0) {
+          skipped++;
+          continue;
+        }
+        const year = idxYear >= 0 ? Math.min(2100, Math.max(2000, parseInt(row[idxYear], 10) || state.year)) : state.year;
+        const month = idxMonth >= 0 ? parseMonthValue(row[idxMonth], state.month) : state.month;
+        const payDay = idxDay >= 0 ? Math.min(31, Math.max(1, parseInt(row[idxDay], 10) || 1)) : 1;
+        const type = idxType >= 0 && normalizeCsvKey(row[idxType]).includes("ingres") ? "INGRESO" : "GASTO";
+        const rawCat = idxCat >= 0 ? String(row[idxCat] || "").trim().slice(0, 40) : "";
+        const categoryName = rawCat || (type === "INGRESO" ? "Ingresos" : "Casa");
+        const completed = idxDone >= 0 ? parseBooleanEs(row[idxDone], false) : false;
+        const recurring = idxRec >= 0 ? parseBooleanEs(row[idxRec], true) : true;
+        const notes = idxNotes >= 0 ? String(row[idxNotes] || "").trim().slice(0, 300) : "";
+
+        const key = `${type}|${normalizeCsvKey(categoryName)}`;
+        let cat = catLookup[key] || state.categories.find((c) => normalizeCsvKey(c.name) === normalizeCsvKey(categoryName));
+        if (!cat) {
+          const seed = DEFAULT_CATEGORIES.find((d) => normalizeCsvKey(d.name) === normalizeCsvKey(categoryName));
+          const colorHex = (seed && seed.colorHex) || (type === "INGRESO" ? "#2EA874" : SWATCHES[Object.keys(catLookup).length % SWATCHES.length]);
+          const catRef = doc(collection(db, "households", hh.id, "categories"));
+          cat = { id: catRef.id, name: categoryName, colorHex, type };
+          catLookup[key] = cat;
+          ops.push({
+            ref: catRef,
+            payload: {
+              householdId: hh.id,
+              memberEmails: hh.memberEmails,
+              name: categoryName,
+              colorHex,
+              type,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            },
+          });
+        }
+
+        ops.push({
+          ref: doc(collection(db, "households", hh.id, "entries")),
+          payload: {
+            householdId: hh.id,
+            memberEmails: hh.memberEmails,
+            createdByUid: state.user.uid,
+            concept,
+            amountCop,
+            type,
+            categoryId: cat.id || "custom",
+            categoryName: cat.name,
+            categoryColorHex: cat.colorHex || "#F28C28",
+            payDay,
+            year,
+            month,
+            completed,
+            recurring,
+            notes,
+            templateId: "",
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          },
+        });
+      }
+
+      if (!ops.length) {
+        statusBox.textContent = "No se encontraron movimientos válidos en el .csv.";
+        statusBox.style.display = "block";
+        return;
+      }
+
+      for (let i = 0; i < ops.length; i += 350) {
+        const batch = writeBatch(db);
+        ops.slice(i, i + 350).forEach((o) => batch.set(o.ref, o.payload));
+        await batch.commit();
+      }
+      const entriesCount = ops.filter((o) => o.payload.concept !== undefined).length;
+      statusBox.textContent = skipped > 0
+        ? `Se importaron ${entriesCount} movimientos (${skipped} filas omitidas).`
+        : `Se importaron ${entriesCount} movimientos correctamente.`;
+      statusBox.style.display = "block";
     }
 
     function populateCategorySelect(type, selectedCatId) {
@@ -2064,9 +2901,12 @@
             state.categories = [];
             state.entries = [];
             state.templates = [];
+            state.credits = [];
+            state.viewingPlanCreditId = null;
             clearAllListeners();
             document.getElementById("appRoot").style.display = "none";
             document.getElementById("mobileBottomNav").style.display = "none";
+            document.getElementById("fabAddBtn").style.display = "none";
             document.getElementById("authGateView").style.display = "flex";
             return;
           }
@@ -2080,11 +2920,13 @@
             document.getElementById("authGateView").style.display = "none";
             document.getElementById("appRoot").style.display = "block";
             document.getElementById("mobileBottomNav").style.display = "";
+            document.getElementById("fabAddBtn").style.display = "inline-flex";
             subscribeUserHouseholds(user);
           } catch (err) {
             console.error("Error inicializando espacio personal:", err);
             document.getElementById("appRoot").style.display = "none";
             document.getElementById("mobileBottomNav").style.display = "none";
+            document.getElementById("fabAddBtn").style.display = "none";
             document.getElementById("authGateView").style.display = "flex";
             showAuthError("No se pudo cargar tu cuenta financiera: " + ((err && err.message) || err));
           }
@@ -2128,11 +2970,17 @@
     }
 
     document.getElementById("navDashboardBtn").onclick = () => openSection("DASHBOARD");
+    document.getElementById("navCreditsBtn").onclick = () => openSection("CREDITS");
+    document.getElementById("navAnalyticsBtn").onclick = () => openSection("ANALYTICS");
     document.getElementById("navSettingsBtn").onclick = () => openSection("SETTINGS");
     document.getElementById("mNavDashboardBtn").onclick = () => openSection("DASHBOARD");
+    document.getElementById("mNavCreditsBtn").onclick = () => openSection("CREDITS");
+    document.getElementById("mNavAnalyticsBtn").onclick = () => openSection("ANALYTICS");
     document.getElementById("mNavSettingsBtn").onclick = () => openSection("SETTINGS");
-    document.getElementById("mNavAddBtn").onclick = () => openEditor(null);
-    document.getElementById("addBtn").onclick = () => openEditor(null);
+    document.getElementById("fabAddBtn").onclick = () => {
+      if (state.section === "CREDITS") openCreditEditor(null, false);
+      else openEditor(null);
+    };
     document.getElementById("cancelBtn").onclick = closeEditor;
 
     document.getElementById("fType").onchange = (e) => {
@@ -2227,6 +3075,35 @@
       exportCsv(state.entries.filter((e) => Number(e.year) === state.year), `nido_anual_${state.year}.csv`);
     };
 
+    document.getElementById("exportSettingsCreditsCsvBtn").onclick = () => {
+      exportCreditsCsv(buildCreditComparisons(state.credits), `nido_creditos_${state.year}_${state.month}.csv`);
+    };
+
+    document.getElementById("importCsvBtn").onclick = () => {
+      const inp = document.getElementById("importCsvInput");
+      inp.value = "";
+      inp.click();
+    };
+
+    document.getElementById("importCsvInput").onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const btn = document.getElementById("importCsvBtn");
+      const statusBox = document.getElementById("importCsvStatus");
+      btn.disabled = true;
+      btn.textContent = "Importando...";
+      try {
+        const text = await file.text();
+        await importCsvText(text);
+      } catch (err) {
+        statusBox.textContent = "Error al importar CSV: " + ((err && err.message) || err);
+        statusBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Importar desde Excel (.csv)";
+      }
+    };
+
     document.getElementById("entryForm").onsubmit = async (e) => {
       e.preventDefault();
       const hh = activeHousehold();
@@ -2314,8 +3191,821 @@
       }
     };
 
+    // =========================================================================
+    // Créditos & Abonos a Capital (Methodology matching Android CreditModels.kt)
+    // =========================================================================
+    const MAX_CREDIT_INSTALLMENTS = 360;
+
+    function monthlyRateFractionFromEa(eaRatePercent) {
+      const clamped = Math.min(200, Math.max(0, Number(eaRatePercent) || 0));
+      return Math.pow(1 + clamped / 100, 1 / 12) - 1;
+    }
+
+    function shiftYearMonthDay(startYear, startMonth, preferredDay, monthOffset) {
+      const totalMonths = (startYear * 12) + (startMonth - 1) + monthOffset;
+      const targetYear = Math.floor(totalMonths / 12);
+      const targetMonth = (totalMonths % 12) + 1;
+      const maxDayInMonth = new Date(targetYear, targetMonth, 0).getDate();
+      const day = Math.min(maxDayInMonth, Math.max(1, preferredDay));
+      return { year: targetYear, month: targetMonth, day };
+    }
+
+    function formatShortDueDate(year, month, day) {
+      const dd = String(Math.min(31, Math.max(1, Number(day) || 1))).padStart(2, "0");
+      const mShort = MONTHS_SHORT[Math.min(11, Math.max(0, (Number(month) || 1) - 1))];
+      return `${dd} ${mShort} ${year}`;
+    }
+
+    function sumRealExtras(credit) {
+      const map = (credit && credit.realExtraPayments && typeof credit.realExtraPayments === "object")
+        ? credit.realExtraPayments
+        : {};
+      return Object.values(map).reduce((s, v) => s + Math.max(0, Math.round(Number(v) || 0)), 0);
+    }
+
+    function simulateCreditSchedule(credit, includeExtras) {
+      const monthlyRate = monthlyRateFractionFromEa(credit.eaRatePercent);
+      const startYear = Math.min(2100, Math.max(2000, Number(credit.nextDueYear) || state.year));
+      const startMonth = Math.min(12, Math.max(1, Number(credit.nextDueMonth) || state.month));
+      const dueDay = Math.min(31, Math.max(1, Number(credit.nextDueDay) || 15));
+
+      let balance = Math.max(0, Math.round(Number(credit.principalBalanceCop) || 0));
+      if (balance === 0) {
+        return {
+          rows: [],
+          installmentCount: 0,
+          exceeds360: false,
+          payoffYear: startYear,
+          payoffMonth: startMonth,
+          payoffDay: dueDay,
+          totalInterestCop: 0,
+          totalInsuranceCop: 0,
+          totalExtraPrincipalCop: 0,
+          totalPaidCop: 0,
+        };
+      }
+
+      const rows = [];
+      const insurancePerMonth = Math.max(0, Math.round(Number(credit.insuranceCop) || 0));
+      const totalInstallment = Math.max(0, Math.round(Number(credit.totalInstallmentCop) || 0));
+      const baseCuota = Math.max(0, totalInstallment - insurancePerMonth);
+      const singleTargetRow = Math.min(MAX_CREDIT_INSTALLMENTS, Math.max(1, Number(credit.simExtraSingleInstallment) || 1));
+      const simSingleCop = Math.max(0, Math.round(Number(credit.simExtraSingleCop) || 0));
+      const simMonthlyCop = Math.max(0, Math.round(Number(credit.simExtraMonthlyCop) || 0));
+      const realMap = (credit && credit.realExtraPayments && typeof credit.realExtraPayments === "object")
+        ? credit.realExtraPayments
+        : {};
+
+      let totalInterest = 0;
+      let totalInsurance = 0;
+      let totalExtra = 0;
+      let totalPaid = 0;
+
+      for (let n = 1; n <= MAX_CREDIT_INSTALLMENTS; n++) {
+        if (balance <= 0) break;
+        const dt = shiftYearMonthDay(startYear, startMonth, dueDay, n - 1);
+        const initialBal = balance;
+        const interest = Math.max(0, Math.round(initialBal * monthlyRate));
+
+        let regularPrincipal;
+        if (initialBal + interest <= baseCuota) {
+          regularPrincipal = initialBal;
+        } else {
+          regularPrincipal = Math.min(initialBal, Math.max(0, baseCuota - interest));
+        }
+
+        const afterRegular = Math.max(0, initialBal - regularPrincipal);
+        let simExtra = 0;
+        let realExtra = 0;
+
+        if (includeExtras && afterRegular > 0) {
+          const plannedSingle = n === singleTargetRow ? simSingleCop : 0;
+          const recordedReal = Math.max(0, Math.round(Number(realMap[String(n)]) || 0));
+          realExtra = Math.min(afterRegular, recordedReal);
+          const remainingAfterReal = Math.max(0, afterRegular - realExtra);
+          simExtra = Math.min(remainingAfterReal, plannedSingle + simMonthlyCop);
+        }
+
+        const appliedExtra = realExtra + simExtra;
+        const endingBal = Math.max(0, afterRegular - appliedExtra);
+        const totalRowPaid = regularPrincipal + interest + insurancePerMonth + appliedExtra;
+
+        rows.push({
+          installmentNumber: n,
+          dueYear: dt.year,
+          dueMonth: dt.month,
+          dueDay: dt.day,
+          initialBalanceCop: initialBal,
+          interestCop: interest,
+          regularPrincipalCop: regularPrincipal,
+          insuranceCop: insurancePerMonth,
+          simExtraCop: simExtra,
+          realExtraCop: realExtra,
+          totalPaidCop: totalRowPaid,
+          endingBalanceCop: endingBal,
+        });
+
+        totalInterest += interest;
+        totalInsurance += insurancePerMonth;
+        totalExtra += appliedExtra;
+        totalPaid += totalRowPaid;
+        balance = endingBal;
+      }
+
+      const exceeds360 = balance > 0;
+      const lastRow = rows[rows.length - 1];
+      return {
+        rows,
+        installmentCount: rows.length,
+        exceeds360,
+        payoffYear: lastRow ? lastRow.dueYear : startYear,
+        payoffMonth: lastRow ? lastRow.dueMonth : startMonth,
+        payoffDay: lastRow ? lastRow.dueDay : dueDay,
+        totalInterestCop: totalInterest,
+        totalInsuranceCop: totalInsurance,
+        totalExtraPrincipalCop: totalExtra,
+        totalPaidCop: totalPaid,
+      };
+    }
+
+    function buildCreditComparisons(credits) {
+      const ranked = credits
+        .filter((c) => Number(c.principalBalanceCop) > 0)
+        .sort((a, b) =>
+          (Number(b.eaRatePercent) - Number(a.eaRatePercent)) ||
+          (Number(b.principalBalanceCop) - Number(a.principalBalanceCop))
+        );
+      const rankById = {};
+      ranked.forEach((c, idx) => { rankById[c.id] = idx + 1; });
+
+      return credits.map((credit) => {
+        const monthlyRatePercent = monthlyRateFractionFromEa(credit.eaRatePercent) * 100;
+        const baseline = simulateCreditSchedule(credit, false);
+        const withExtras = simulateCreditSchedule(credit, true);
+        const validBoth = !baseline.exceeds360 && !withExtras.exceeds360;
+        const installmentsSaved = validBoth ? Math.max(0, baseline.installmentCount - withExtras.installmentCount) : 0;
+        const interestSavedCop = validBoth ? Math.max(0, baseline.totalInterestCop - withExtras.totalInterestCop) : 0;
+        const insuranceSavedCop = validBoth ? Math.max(0, baseline.totalInsuranceCop - withExtras.totalInsuranceCop) : 0;
+
+        return {
+          credit,
+          monthlyRatePercent,
+          baseline,
+          withExtras,
+          installmentsSaved,
+          interestSavedCop,
+          insuranceSavedCop,
+          totalSavedCop: interestSavedCop + insuranceSavedCop,
+          totalRealExtraPaidCop: sumRealExtras(credit),
+          priorityRankByEa: rankById[credit.id] || null,
+        };
+      }).sort((a, b) => {
+        const aInactive = Number(a.credit.principalBalanceCop) <= 0 ? 1 : 0;
+        const bInactive = Number(b.credit.principalBalanceCop) <= 0 ? 1 : 0;
+        if (aInactive !== bInactive) return aInactive - bInactive;
+        const aRank = a.priorityRankByEa || 999999;
+        const bRank = b.priorityRankByEa || 999999;
+        if (aRank !== bRank) return aRank - bRank;
+        return String(a.credit.name || "").localeCompare(String(b.credit.name || ""));
+      });
+    }
+
+    function computeCreditsPortfolioSummary(items) {
+      const active = items.filter((i) => Number(i.credit.principalBalanceCop) > 0);
+      const totalPrincipalCop = active.reduce((s, i) => s + Number(i.credit.principalBalanceCop || 0), 0);
+      const totalOriginalPrincipalCop = items.reduce(
+        (s, i) => s + Math.max(Number(i.credit.originalPrincipalCop || 0), Number(i.credit.principalBalanceCop || 0)),
+        0
+      );
+      const progressPercent = totalOriginalPrincipalCop > 0
+        ? Math.min(100, Math.max(0, Math.floor((Math.max(0, totalOriginalPrincipalCop - totalPrincipalCop) / totalOriginalPrincipalCop) * 100)))
+        : 0;
+
+      return {
+        activeCount: active.length,
+        totalPrincipalCop,
+        totalOriginalPrincipalCop,
+        totalMonthlyInstallmentsCop: active.reduce((s, i) => s + Number(i.credit.totalInstallmentCop || 0), 0),
+        totalRealExtraCop: items.reduce((s, i) => s + i.totalRealExtraPaidCop, 0),
+        totalInterestSavedCop: items.reduce((s, i) => s + i.interestSavedCop, 0),
+        totalSavedCop: items.reduce((s, i) => s + i.totalSavedCop, 0),
+        progressPercent,
+      };
+    }
+
+    function exportCreditsCsv(items, filename) {
+      const lines = [
+        "\uFEFFsep=;",
+        "Prioridad EA;Crédito;Saldo Capital (COP);Tasa EA (%);Cuota Total (COP);Seguros (COP);Próxima Cuota;Cuotas Sin Abono;Cuotas Con Abono;Cuotas Ahorradas;Intereses Ahorrados (COP);Ahorro Total (COP);Abonos Reales Columna N (COP);Vinculado a Listas"
+      ];
+      const q = (v) => '"' + String(v || "").replace(/"/g, '""') + '"';
+      items.forEach((item) => {
+        const c = item.credit;
+        lines.push([
+          item.priorityRankByEa || "-",
+          q(c.name),
+          Number(c.principalBalanceCop) || 0,
+          Number(c.eaRatePercent || 0).toFixed(2),
+          Number(c.totalInstallmentCop) || 0,
+          Number(c.insuranceCop) || 0,
+          q(formatShortDueDate(c.nextDueYear, c.nextDueMonth, c.nextDueDay)),
+          item.baseline.exceeds360 ? ">360" : item.baseline.installmentCount,
+          item.withExtras.exceeds360 ? ">360" : item.withExtras.installmentCount,
+          item.installmentsSaved,
+          item.interestSavedCop,
+          item.totalSavedCop,
+          item.totalRealExtraPaidCop,
+          c.linkToMonthlyLists ? "Sí" : "No"
+        ].join(";"));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function renderCreditsView() {
+      const comparisons = buildCreditComparisons(state.credits);
+      const portfolio = computeCreditsPortfolioSummary(comparisons);
+
+      document.getElementById("creditsKpis").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label"><span class="dot" style="background:var(--lila)"></span>Saldo capital (${portfolio.activeCount})</div>
+          <div class="kpi-value" style="color:var(--lila)">${formatCop(portfolio.totalPrincipalCop)}</div>
+          <div class="kpi-sub">Amortizado: ${portfolio.progressPercent}% del original</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span class="dot" style="background:var(--navy)"></span>Cuotas mensuales</div>
+          <div class="kpi-value">${formatCop(portfolio.totalMonthlyInstallmentsCop)}</div>
+          <div class="kpi-sub">Incluye seguros reportados</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span class="dot" style="background:#2ea874"></span>Ahorro estimado</div>
+          <div class="kpi-value" style="color:#2ea874">${formatCop(portfolio.totalSavedCop)}</div>
+          <div class="kpi-sub">Intereses: ${formatCop(portfolio.totalInterestSavedCop)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span class="dot" style="background:var(--cafe)"></span>Abonos reales (Col. N)</div>
+          <div class="kpi-value" style="color:var(--cafe)">${formatCop(portfolio.totalRealExtraCop)}</div>
+          <div class="kpi-sub">Siempre reduce plazo</div>
+        </div>
+      `;
+
+      const exportBtn = document.getElementById("exportCreditsCsvBtn");
+      exportBtn.style.display = comparisons.length ? "inline-flex" : "none";
+      const guideBtn = document.getElementById("toggleCreditsGuideBtn");
+      guideBtn.textContent = state.showCreditsGuide ? "Ocultar reglas" : "Cómo se calcula";
+      document.getElementById("creditsGuideBox").style.display = state.showCreditsGuide ? "block" : "none";
+
+      const container = document.getElementById("creditsListContainer");
+      if (!comparisons.length) {
+        container.innerHTML = `
+          <div class="empty-box">
+            <h3>Control de Créditos y Abonos a Capital</h3>
+            <p>Registra los datos de tu extracto (saldo de capital, tasa EA, cuota total y seguros), simula abonos con reducción de plazo y controla tus abonos reales en la Columna N.</p>
+            <div class="empty-actions">
+              <button type="button" class="btn btn-primary" id="emptyAddCreditBtn">+ Agregar crédito</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("emptyAddCreditBtn").onclick = () => openCreditEditor(null, false);
+        return;
+      }
+
+      const monthName = MONTHS[state.month - 1];
+      container.innerHTML = comparisons.map((s) => {
+        const c = s.credit;
+        const orig = Math.max(1, Number(c.originalPrincipalCop) || 0, Number(c.principalBalanceCop) || 0);
+        const bal = Math.max(0, Number(c.principalBalanceCop) || 0);
+        const paidPct = Math.min(100, Math.max(0, Math.round(((orig - bal) / orig) * 100)));
+        const exceeds = s.baseline.exceeds360 || s.withExtras.exceeds360;
+
+        return `
+          <article class="credit-card">
+            <div class="credit-stripe"></div>
+            <div class="credit-inner">
+              <div class="credit-head">
+                <div style="min-width:0;">
+                  <h3 class="credit-title">${escapeHtml(c.name)}</h3>
+                  <div class="credit-balance">Saldo capital: ${formatCop(bal)}</div>
+                </div>
+                ${s.priorityRankByEa ? `<span class="priority-badge ${s.priorityRankByEa === 1 ? "top" : ""}">${s.priorityRankByEa === 1 ? "Prioridad #1 EA" : `Prioridad #${s.priorityRankByEa} EA`}</span>` : ""}
+              </div>
+
+              <div>
+                <div class="credit-progress-track">
+                  <div class="credit-progress-fill" style="width:${paidPct}%"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:0.73rem;color:var(--muted);margin-top:4px;">
+                  <span>${paidPct}% amortizado</span>
+                  <span>Original: ${formatCop(orig)}</span>
+                </div>
+              </div>
+
+              <div class="item-meta">
+                <span class="badge" style="background:rgba(155,114,207,0.14);color:var(--lila);">${Number(c.eaRatePercent || 0).toFixed(2)}% EA (${s.monthlyRatePercent.toFixed(2)}% mes)</span>
+                <span class="badge">Cuota: ${formatCop(c.totalInstallmentCop)}</span>
+                ${Number(c.insuranceCop) > 0 ? `<span class="badge">Seguros: ${formatCop(c.insuranceCop)}</span>` : ""}
+                <span class="badge" style="background:rgba(217,119,6,0.12);color:#b45309;">Próx: ${formatShortDueDate(c.nextDueYear, c.nextDueMonth, c.nextDueDay)}</span>
+              </div>
+
+              ${exceeds ? `
+                <div class="warn-box">Más de 360 cuotas: revisa si la cuota total cubre los intereses mensuales y seguros.</div>
+              ` : `
+                <div class="credit-compare-box">
+                  <div class="credit-compare-grid">
+                    <div class="credit-compare-col">
+                      <h4>Sin abonos</h4>
+                      <div class="cuotas">${s.baseline.installmentCount} cuotas</div>
+                      <div class="meta">Fin: ${formatShortDueDate(s.baseline.payoffYear, s.baseline.payoffMonth, s.baseline.payoffDay)}</div>
+                      <div class="meta">Int: ${formatCop(s.baseline.totalInterestCop)}</div>
+                    </div>
+                    <div class="credit-compare-col">
+                      <h4 style="color:#16794f;">Con abonos</h4>
+                      <div class="cuotas" style="color:#16794f;">${s.withExtras.installmentCount} cuotas</div>
+                      <div class="meta">Fin: ${formatShortDueDate(s.withExtras.payoffYear, s.withExtras.payoffMonth, s.withExtras.payoffDay)}</div>
+                      <div class="meta">Int: ${formatCop(s.withExtras.totalInterestCop)}</div>
+                    </div>
+                  </div>
+                  ${(s.installmentsSaved > 0 || s.totalSavedCop > 0) ? `
+                    <div class="credit-savings-pill">
+                      <span>Ahorras ${s.installmentsSaved} cuotas</span>
+                      <span>${formatCop(s.totalSavedCop)}</span>
+                    </div>
+                  ` : ""}
+                </div>
+              `}
+
+              <div class="credit-link-box ${c.linkToMonthlyLists ? "active" : ""}">
+                <div class="credit-link-row" data-toggle-link="${c.id}">
+                  <div style="min-width:0;">
+                    <div style="font-size:0.82rem;font-weight:700;">Vincular cuotas y abonos con las listas del mes</div>
+                    <div style="font-size:0.74rem;color:var(--muted);">
+                      ${c.linkToMonthlyLists ? "Activo: los abonos a capital se registran en tus listas" : "Desactivado: control independiente solo en Créditos"}
+                    </div>
+                  </div>
+                  <button type="button" role="switch" aria-checked="${!!c.linkToMonthlyLists}" class="switch-pill ${c.linkToMonthlyLists ? "on" : ""}" aria-label="Vincular cuotas y abonos"></button>
+                </div>
+                ${c.linkToMonthlyLists ? `
+                  <button type="button" class="btn" style="width:100%;min-height:38px;" data-sync-cuota="${c.id}">
+                    Enviar cuota a ${monthName} (Día ${Number(c.nextDueDay) || 15})
+                  </button>
+                ` : ""}
+              </div>
+
+              <div class="credit-actions-row">
+                <button type="button" class="btn btn-cafe" style="flex:1 1 160px;" data-open-plan="${c.id}">Plan y Abonos</button>
+                <button type="button" class="btn" data-refresh-credit="${c.id}">Nuevo extracto</button>
+                <button type="button" class="btn" data-edit-credit="${c.id}">Editar</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-toggle-link]").forEach((el) => {
+        el.onclick = () => toggleCreditLink(el.getAttribute("data-toggle-link"));
+      });
+      container.querySelectorAll("[data-sync-cuota]").forEach((btn) => {
+        btn.onclick = () => syncCreditInstallmentToMonth(btn.getAttribute("data-sync-cuota"));
+      });
+      container.querySelectorAll("[data-open-plan]").forEach((btn) => {
+        btn.onclick = () => openCreditPlanModal(btn.getAttribute("data-open-plan"));
+      });
+      container.querySelectorAll("[data-refresh-credit]").forEach((btn) => {
+        btn.onclick = () => openCreditEditor(btn.getAttribute("data-refresh-credit"), true);
+      });
+      container.querySelectorAll("[data-edit-credit]").forEach((btn) => {
+        btn.onclick = () => openCreditEditor(btn.getAttribute("data-edit-credit"), false);
+      });
+    }
+
+    function populateCreditDueDateSelectors(day, month, year) {
+      document.getElementById("cDueDay").innerHTML = Array.from({ length: 31 }, (_, i) => i + 1)
+        .map((d) => `<option value="${d}" ${d === day ? "selected" : ""}>Día ${d}</option>`)
+        .join("");
+      document.getElementById("cDueMonth").innerHTML = MONTHS.map((mName, i) =>
+        `<option value="${i + 1}" ${i + 1 === month ? "selected" : ""}>${mName}</option>`
+      ).join("");
+      const years = [];
+      for (let y = 2020; y <= 2045; y++) years.push(y);
+      document.getElementById("cDueYear").innerHTML = years.map((y) =>
+        `<option value="${y}" ${y === year ? "selected" : ""}>${y}</option>`
+      ).join("");
+    }
+
+    function updateCreditDraftPreview() {
+      const box = document.getElementById("creditSimPreview");
+      const principal = parseInt(document.getElementById("cPrincipal").value, 10) || 0;
+      const installment = parseInt(document.getElementById("cInstallment").value, 10) || 0;
+      const insurance = parseInt(document.getElementById("cInsurance").value, 10) || 0;
+      const eaRatePercent = parseFloat(document.getElementById("cEaRate").value) || 0;
+      const simSingle = parseInt(document.getElementById("cSimSingle").value, 10) || 0;
+      const simSingleRow = parseInt(document.getElementById("cSimSingleRow").value, 10) || 1;
+      const simMonthly = parseInt(document.getElementById("cSimMonthly").value, 10) || 0;
+      const clearReal = document.getElementById("cClearRealExtras").checked;
+      const existing = state.editingCreditId ? state.credits.find((c) => c.id === state.editingCreditId) : null;
+
+      if (principal <= 0 || installment <= 0) {
+        box.style.display = "none";
+        return;
+      }
+
+      const draftBase = {
+        principalBalanceCop: principal,
+        eaRatePercent,
+        totalInstallmentCop: installment,
+        insuranceCop: insurance,
+        nextDueYear: parseInt(document.getElementById("cDueYear").value, 10) || state.year,
+        nextDueMonth: parseInt(document.getElementById("cDueMonth").value, 10) || state.month,
+        nextDueDay: parseInt(document.getElementById("cDueDay").value, 10) || 15,
+      };
+      const base = simulateCreditSchedule(draftBase, false);
+      const extras = simulateCreditSchedule({
+        ...draftBase,
+        simExtraSingleCop: simSingle,
+        simExtraSingleInstallment: simSingleRow,
+        simExtraMonthlyCop: simMonthly,
+        realExtraPayments: clearReal ? {} : (existing ? existing.realExtraPayments : {}),
+      }, true);
+
+      box.style.display = "block";
+      if (base.exceeds360 || extras.exceeds360) {
+        box.innerHTML = `<span style="color:#b91c1c;font-weight:700;">Más de 360 cuotas: verifica que la cuota total cubra los intereses mensuales y seguros.</span>`;
+      } else {
+        const savedCuotas = Math.max(0, base.installmentCount - extras.installmentCount);
+        const savedMoney = Math.max(0, (base.totalInterestCop + base.totalInsuranceCop) - (extras.totalInterestCop + extras.totalInsuranceCop));
+        box.innerHTML = `<strong style="color:#16794f;">Vista previa:</strong> Sin abonos <strong>${base.installmentCount}</strong> cuotas &bull; Con abonos <strong>${extras.installmentCount}</strong> cuotas (ahorras <strong>${savedCuotas}</strong> cuotas / <strong>${formatCop(savedMoney)}</strong>)`;
+      }
+    }
+
+    function openCreditEditor(creditId, isRefreshStatement) {
+      state.editingCreditId = creditId || null;
+      state.creditRefreshMode = !!isRefreshStatement;
+      const credit = creditId ? state.credits.find((c) => c.id === creditId) : null;
+
+      document.getElementById("creditModalTitle").textContent = !credit
+        ? "Nuevo crédito"
+        : (isRefreshStatement ? "Actualizar con nuevo extracto" : "Editar crédito y simulación");
+      document.getElementById("creditRefreshBanner").style.display = isRefreshStatement ? "block" : "none";
+      document.getElementById("creditFormError").style.display = "none";
+
+      document.getElementById("cName").value = credit ? (credit.name || "") : "";
+      document.getElementById("cPrincipal").value = credit ? String(credit.principalBalanceCop ?? "") : "";
+      document.getElementById("cOriginal").value = credit ? String(credit.originalPrincipalCop ?? "") : "";
+      document.getElementById("cEaRate").value = credit ? String(credit.eaRatePercent ?? "") : "";
+      document.getElementById("cInstallment").value = credit ? String(credit.totalInstallmentCop ?? "") : "";
+      document.getElementById("cInsurance").value = credit ? String(credit.insuranceCop ?? 0) : "0";
+      populateCreditDueDateSelectors(
+        credit ? Number(credit.nextDueDay) || 15 : 15,
+        credit ? Number(credit.nextDueMonth) || state.month : state.month,
+        credit ? Number(credit.nextDueYear) || state.year : state.year
+      );
+      document.getElementById("cSimSingle").value = credit ? String(credit.simExtraSingleCop ?? 0) : "0";
+      document.getElementById("cSimSingleRow").value = credit ? String(credit.simExtraSingleInstallment ?? 1) : "1";
+      document.getElementById("cSimMonthly").value = credit ? String(credit.simExtraMonthlyCop ?? 0) : "0";
+      document.getElementById("cLinkToLists").checked = credit ? !!credit.linkToMonthlyLists : false;
+      document.getElementById("cNotes").value = credit ? (credit.notes || "") : "";
+
+      const realCount = credit && credit.realExtraPayments ? Object.keys(credit.realExtraPayments).length : 0;
+      const clearWrap = document.getElementById("cClearRealExtrasWrap");
+      clearWrap.style.display = credit && realCount > 0 ? "flex" : "none";
+      document.getElementById("cClearRealExtras").checked = !!isRefreshStatement && realCount > 0;
+      document.getElementById("cClearRealExtrasLabel").textContent =
+        `Limpiar Columna N (${realCount} abonos reales ya reflejados en el extracto nuevo)`;
+
+      document.getElementById("deleteCreditBtn").style.display = credit ? "inline-flex" : "none";
+      updateCreditDraftPreview();
+      document.getElementById("creditEditorModal").classList.add("open");
+    }
+
+    function closeCreditEditor() {
+      document.getElementById("creditEditorModal").classList.remove("open");
+      state.editingCreditId = null;
+      state.creditRefreshMode = false;
+    }
+
+    async function toggleCreditLink(creditId) {
+      const hh = activeHousehold();
+      const credit = state.credits.find((c) => c.id === creditId);
+      if (!hh || !credit) return;
+      await updateDoc(doc(db, "households", hh.id, "credits", credit.id), {
+        linkToMonthlyLists: !credit.linkToMonthlyLists,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    async function syncCreditInstallmentToMonth(creditId) {
+      const hh = activeHousehold();
+      const credit = state.credits.find((c) => c.id === creditId);
+      if (!hh || !credit) return;
+      const concept = `Cuota: ${credit.name}`.slice(0, 80);
+      const inMonth = monthEntries();
+      const exists = inMonth.some((e) =>
+        String(e.concept || "").toLowerCase() === concept.toLowerCase() ||
+        (String(e.concept || "").toLowerCase() === String(credit.name || "").toLowerCase() &&
+          Number(e.amountCop) === Number(credit.totalInstallmentCop))
+      );
+      if (exists) {
+        alert(`La cuota de "${credit.name}" ya está en ${MONTHS[state.month - 1]}.`);
+        return;
+      }
+
+      const creditCat = state.categories.find((c) =>
+        c.type === "GASTO" && (String(c.name || "").toLowerCase() === "crédito" || String(c.name || "").toLowerCase() === "credito")
+      ) || { id: "credito", name: "Crédito", colorHex: "#9B72CF" };
+
+      await setDoc(doc(collection(db, "households", hh.id, "entries")), {
+        householdId: hh.id,
+        memberEmails: hh.memberEmails,
+        createdByUid: state.user.uid,
+        concept,
+        amountCop: Math.max(1, Math.round(Number(credit.totalInstallmentCop) || 1)),
+        type: "GASTO",
+        categoryId: creditCat.id || "credito",
+        categoryName: creditCat.name || "Crédito",
+        categoryColorHex: creditCat.colorHex || "#9B72CF",
+        payDay: Math.min(31, Math.max(1, Number(credit.nextDueDay) || 15)),
+        year: state.year,
+        month: state.month,
+        completed: false,
+        recurring: false,
+        notes: "Cuota mensual vinculada desde Créditos",
+        templateId: "",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      alert(`Cuota de "${credit.name}" enviada a ${MONTHS[state.month - 1]} (Día ${Number(credit.nextDueDay) || 15}).`);
+    }
+
+    function openCreditPlanModal(creditId) {
+      state.viewingPlanCreditId = creditId;
+      state.editingPlanRowNum = null;
+      renderCreditPlanModal();
+      document.getElementById("creditPlanModal").classList.add("open");
+    }
+
+    function closeCreditPlanModal() {
+      document.getElementById("creditPlanModal").classList.remove("open");
+      state.viewingPlanCreditId = null;
+      state.editingPlanRowNum = null;
+    }
+
+    function renderCreditPlanModal() {
+      if (!state.viewingPlanCreditId) return;
+      const comparison = buildCreditComparisons(state.credits).find((s) => s.credit.id === state.viewingPlanCreditId);
+      if (!comparison) {
+        closeCreditPlanModal();
+        return;
+      }
+      const c = comparison.credit;
+      document.getElementById("planModalTitle").textContent = `Plan_* — ${c.name}`;
+      document.getElementById("planModalSub").textContent = c.linkToMonthlyLists
+        ? "Columna N vinculada: al guardar un abono mayor a $0 también se agrega a tus listas del mes actual."
+        : "Control solo en Créditos (sin modificar tus listas mensuales).";
+
+      document.getElementById("planSummaryBar").innerHTML = `
+        <span>Proyectado: <strong>${comparison.withExtras.exceeds360 ? "> 360" : comparison.withExtras.installmentCount} cuotas</strong></span>
+        <span>Abonos reales (Col. N): <strong style="color:var(--cafe)">${formatCop(comparison.totalRealExtraPaidCop)}</strong></span>
+      `;
+
+      const editBar = document.getElementById("planEditBar");
+      if (state.editingPlanRowNum) {
+        const activeRow = comparison.withExtras.rows.find((r) => r.installmentNumber === state.editingPlanRowNum);
+        if (activeRow) {
+          editBar.style.display = "block";
+          document.getElementById("planEditTitle").textContent =
+            `Abono real Col. N — Cuota #${activeRow.installmentNumber} (${formatShortDueDate(activeRow.dueYear, activeRow.dueMonth, activeRow.dueDay)})`;
+          document.getElementById("planEditHint").textContent = c.linkToMonthlyLists
+            ? `Si guardas > $0 se registrará también en ${MONTHS[state.month - 1]} como Abonos a Capital.`
+            : "Ingresa 0 para limpiar el registro de esta cuota.";
+        } else {
+          editBar.style.display = "none";
+        }
+      } else {
+        editBar.style.display = "none";
+      }
+
+      const rowsEl = document.getElementById("creditPlanRows");
+      rowsEl.innerHTML = comparison.withExtras.rows.map((row) => {
+        const hasReal = row.realExtraCop > 0;
+        const isEditing = state.editingPlanRowNum === row.installmentNumber;
+        return `
+          <div class="plan-row ${hasReal ? "has-real" : ""} ${isEditing ? "editing" : ""}" data-plan-row="${row.installmentNumber}">
+            <div class="plan-row-top">
+              <strong>Cuota #${row.installmentNumber} &bull; ${formatShortDueDate(row.dueYear, row.dueMonth, row.dueDay)}</strong>
+              <span style="font-weight:800;color:${hasReal ? "var(--cafe)" : "var(--navy)"};">
+                ${hasReal ? `Col. N: ${formatCop(row.realExtraCop)}` : "+ Abono Col. N"}
+              </span>
+            </div>
+            <div class="plan-row-sub">
+              <span style="color:var(--muted);">Cap: ${formatCop(row.regularPrincipalCop)} &bull; Int: ${formatCop(row.interestCop)}</span>
+              <strong>Saldo: ${formatCop(row.endingBalanceCop)}</strong>
+            </div>
+            ${row.simExtraCop > 0 ? `<div style="font-size:0.73rem;color:#16794f;font-weight:600;">Simulación: +${formatCop(row.simExtraCop)} a capital</div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      rowsEl.querySelectorAll("[data-plan-row]").forEach((el) => {
+        el.onclick = () => {
+          const num = parseInt(el.getAttribute("data-plan-row"), 10);
+          state.editingPlanRowNum = num;
+          const row = comparison.withExtras.rows.find((r) => r.installmentNumber === num);
+          document.getElementById("planRealAmountInput").value = row && row.realExtraCop > 0 ? String(row.realExtraCop) : "";
+          renderCreditPlanModal();
+          document.getElementById("planRealAmountInput").focus();
+        };
+      });
+    }
+
+    async function savePlanRealExtra() {
+      const hh = activeHousehold();
+      const credit = state.credits.find((c) => c.id === state.viewingPlanCreditId);
+      const rowNum = state.editingPlanRowNum;
+      if (!hh || !credit || !rowNum) return;
+
+      const amountCop = Math.max(0, parseInt(document.getElementById("planRealAmountInput").value, 10) || 0);
+      const nextMap = { ...(credit.realExtraPayments || {}) };
+      if (amountCop === 0) delete nextMap[String(rowNum)];
+      else nextMap[String(rowNum)] = amountCop;
+
+      const btn = document.getElementById("savePlanAbonoBtn");
+      btn.disabled = true;
+      try {
+        const batch = writeBatch(db);
+        batch.update(doc(db, "households", hh.id, "credits", credit.id), {
+          realExtraPayments: nextMap,
+          updatedAt: serverTimestamp(),
+        });
+
+        if (credit.linkToMonthlyLists && amountCop > 0) {
+          const abonoCat = state.categories.find((c) =>
+            c.type === "GASTO" && String(c.name || "").toLowerCase().includes("abono")
+          ) || { id: "abonos_capital", name: "Abonos a Capital", colorHex: "#8B5A2B" };
+
+          const entryRef = doc(collection(db, "households", hh.id, "entries"));
+          batch.set(entryRef, {
+            householdId: hh.id,
+            memberEmails: hh.memberEmails,
+            createdByUid: state.user.uid,
+            concept: `Abono a capital: ${credit.name} (Cuota #${rowNum})`.slice(0, 80),
+            amountCop,
+            type: "GASTO",
+            categoryId: abonoCat.id || "abonos_capital",
+            categoryName: abonoCat.name || "Abonos a Capital",
+            categoryColorHex: abonoCat.colorHex || "#8B5A2B",
+            payDay: Math.min(31, Math.max(1, Number(credit.nextDueDay) || 15)),
+            year: state.year,
+            month: state.month,
+            completed: true,
+            recurring: false,
+            notes: "Registrado desde Créditos (Columna N)",
+            templateId: "",
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        await batch.commit();
+        state.editingPlanRowNum = null;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("newCreditTopBtn").onclick = () => openCreditEditor(null, false);
+    document.getElementById("toggleCreditsGuideBtn").onclick = () => {
+      state.showCreditsGuide = !state.showCreditsGuide;
+      renderCreditsView();
+    };
+    document.getElementById("exportCreditsCsvBtn").onclick = () => {
+      exportCreditsCsv(buildCreditComparisons(state.credits), `nido_creditos_${state.year}_${state.month}.csv`);
+    };
+    document.getElementById("cancelCreditBtn").onclick = closeCreditEditor;
+    document.getElementById("closePlanModalBtn").onclick = closeCreditPlanModal;
+    document.getElementById("cancelPlanAbonoBtn").onclick = () => {
+      state.editingPlanRowNum = null;
+      renderCreditPlanModal();
+    };
+    document.getElementById("savePlanAbonoBtn").onclick = savePlanRealExtra;
+
+    ["cPrincipal", "cInstallment", "cInsurance", "cEaRate", "cSimSingle", "cSimSingleRow", "cSimMonthly", "cDueDay", "cDueMonth", "cDueYear", "cClearRealExtras"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", updateCreditDraftPreview);
+        el.addEventListener("change", updateCreditDraftPreview);
+      }
+    });
+
+    document.getElementById("deleteCreditBtn").onclick = async () => {
+      const hh = activeHousehold();
+      const credit = state.editingCreditId ? state.credits.find((c) => c.id === state.editingCreditId) : null;
+      if (!hh || !credit) return;
+      if (!confirm(`¿Eliminar el crédito "${credit.name}" y su plan de abonos?`)) return;
+      await deleteDoc(doc(db, "households", hh.id, "credits", credit.id));
+      if (state.viewingPlanCreditId === credit.id) closeCreditPlanModal();
+      closeCreditEditor();
+    };
+
+    document.getElementById("creditForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const hh = activeHousehold();
+      if (!hh) return;
+
+      const errBox = document.getElementById("creditFormError");
+      const name = document.getElementById("cName").value.trim();
+      const principalBalanceCop = parseInt(document.getElementById("cPrincipal").value, 10);
+      const rawOriginal = parseInt(document.getElementById("cOriginal").value, 10);
+      const eaRatePercent = parseFloat(document.getElementById("cEaRate").value);
+      const totalInstallmentCop = parseInt(document.getElementById("cInstallment").value, 10);
+      const insuranceCop = Math.max(0, parseInt(document.getElementById("cInsurance").value, 10) || 0);
+      const nextDueDay = parseInt(document.getElementById("cDueDay").value, 10);
+      const nextDueMonth = parseInt(document.getElementById("cDueMonth").value, 10);
+      const nextDueYear = parseInt(document.getElementById("cDueYear").value, 10);
+      const simExtraSingleCop = Math.max(0, parseInt(document.getElementById("cSimSingle").value, 10) || 0);
+      const simExtraSingleInstallment = parseInt(document.getElementById("cSimSingleRow").value, 10) || 1;
+      const simExtraMonthlyCop = Math.max(0, parseInt(document.getElementById("cSimMonthly").value, 10) || 0);
+      const linkToMonthlyLists = document.getElementById("cLinkToLists").checked;
+      const clearRealExtraPayments = document.getElementById("cClearRealExtras").checked;
+      const notes = document.getElementById("cNotes").value.trim();
+
+      let errMsg = "";
+      if (!name || name.length > 80) errMsg = "Ingresa el nombre del crédito (máximo 80 caracteres).";
+      else if (Number.isNaN(principalBalanceCop) || principalBalanceCop < 0) errMsg = "Ingresa el saldo de capital actual.";
+      else if (Number.isNaN(eaRatePercent) || eaRatePercent < 0 || eaRatePercent > 200) errMsg = "La tasa EA debe estar entre 0% y 200%.";
+      else if (Number.isNaN(totalInstallmentCop) || totalInstallmentCop <= 0) errMsg = "La cuota total mensual debe ser mayor a $0.";
+      else if (simExtraSingleInstallment < 1 || simExtraSingleInstallment > MAX_CREDIT_INSTALLMENTS) errMsg = "La cuota de aplicación debe estar entre 1 y 360.";
+
+      if (errMsg) {
+        errBox.textContent = errMsg;
+        errBox.style.display = "block";
+        return;
+      }
+      errBox.style.display = "none";
+
+      const originalPrincipalCop = Math.max(1, principalBalanceCop, Number.isNaN(rawOriginal) ? 0 : rawOriginal);
+      const existing = state.editingCreditId ? state.credits.find((c) => c.id === state.editingCreditId) : null;
+      const submitBtn = document.getElementById("saveCreditSubmitBtn");
+      submitBtn.disabled = true;
+
+      try {
+        if (existing) {
+          await updateDoc(doc(db, "households", hh.id, "credits", existing.id), {
+            name,
+            principalBalanceCop,
+            originalPrincipalCop,
+            eaRatePercent,
+            totalInstallmentCop,
+            insuranceCop,
+            nextDueYear,
+            nextDueMonth,
+            nextDueDay,
+            simExtraSingleCop,
+            simExtraSingleInstallment,
+            simExtraMonthlyCop,
+            realExtraPayments: clearRealExtraPayments ? {} : (existing.realExtraPayments || {}),
+            linkToMonthlyLists,
+            notes,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          await setDoc(doc(collection(db, "households", hh.id, "credits")), {
+            householdId: hh.id,
+            memberEmails: hh.memberEmails,
+            createdByUid: state.user.uid,
+            name,
+            principalBalanceCop,
+            originalPrincipalCop,
+            eaRatePercent,
+            totalInstallmentCop,
+            insuranceCop,
+            nextDueYear,
+            nextDueMonth,
+            nextDueDay,
+            simExtraSingleCop,
+            simExtraSingleInstallment,
+            simExtraMonthlyCop,
+            realExtraPayments: {},
+            linkToMonthlyLists,
+            notes,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+        closeCreditEditor();
+      } catch (err) {
+        errBox.textContent = "No se pudo guardar: " + ((err && err.message) || err);
+        errBox.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    };
+
     window.addEventListener("resize", () => {
-      if (state.user && state.section === "DASHBOARD") render();
+      if (state.user && (state.section === "DASHBOARD" || state.section === "ANALYTICS")) render();
     });
   </script>
 </body>
