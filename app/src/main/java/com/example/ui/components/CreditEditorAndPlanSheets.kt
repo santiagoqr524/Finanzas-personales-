@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ import com.example.model.CreditComparisonSummary
 import com.example.model.CreditPlanRow
 import com.example.model.MAX_CREDIT_INSTALLMENTS
 import com.example.model.MONTH_SHORT_ES
+import com.example.model.calculateInstallmentForTermCop
 import com.example.model.formatCop
 import com.example.model.formatShortDueDate
 import com.example.model.simulateCreditSchedule
@@ -87,6 +89,7 @@ fun CreditEditorSheet(
     eaRatePercent: Double,
     totalInstallmentCop: Long,
     insuranceCop: Long,
+    knownTermInstallments: Int,
     nextDueYear: Int,
     nextDueMonth: Int,
     nextDueDay: Int,
@@ -112,9 +115,22 @@ fun CreditEditorSheet(
   var eaRateText by remember(editingCredit) {
     mutableStateOf(editingCredit?.eaRatePercent?.toString() ?: "")
   }
+  var knowsTerm by remember(editingCredit) {
+    mutableStateOf((editingCredit?.knownTermInstallments ?: 0L) > 0L)
+  }
+  var knownTermText by remember(editingCredit) {
+    mutableStateOf(
+      if ((editingCredit?.knownTermInstallments ?: 0L) > 0L) {
+        editingCredit!!.knownTermInstallments.toString()
+      } else {
+        ""
+      }
+    )
+  }
   var installmentText by remember(editingCredit) {
     mutableStateOf(editingCredit?.totalInstallmentCop?.toString() ?: "")
   }
+  var cuotaAutoSynced by remember(editingCredit) { mutableStateOf(false) }
   var insuranceText by remember(editingCredit) {
     mutableStateOf(editingCredit?.insuranceCop?.toString() ?: "0")
   }
@@ -148,9 +164,29 @@ fun CreditEditorSheet(
 
   // Live preview based on current draft inputs
   val draftPrincipal = principalText.replace(".", "").replace(",", "").trim().toLongOrNull() ?: 0L
-  val draftInstallment = installmentText.replace(".", "").replace(",", "").trim().toLongOrNull() ?: 0L
+  val draftManualInstallment = installmentText.replace(".", "").replace(",", "").trim().toLongOrNull() ?: 0L
   val draftInsurance = insuranceText.replace(".", "").replace(",", "").trim().toLongOrNull() ?: 0L
   val draftRate = eaRateText.replace(",", ".").trim().toDoubleOrNull() ?: 0.0
+  val draftKnownTerm = if (knowsTerm) (knownTermText.trim().toIntOrNull() ?: 0) else 0
+  val suggestedInstallment = remember(knowsTerm, draftPrincipal, draftRate, draftKnownTerm, draftInsurance) {
+    if (knowsTerm && draftPrincipal > 0L && draftKnownTerm in 1..MAX_CREDIT_INSTALLMENTS) {
+      calculateInstallmentForTermCop(
+        principalBalanceCop = draftPrincipal,
+        eaRatePercent = draftRate.coerceIn(0.0, 200.0),
+        termInstallments = draftKnownTerm,
+        insuranceCop = draftInsurance,
+      )
+    } else 0L
+  }
+  val draftInstallment = if (draftManualInstallment > 0L) draftManualInstallment else suggestedInstallment
+
+  LaunchedEffect(knowsTerm, suggestedInstallment) {
+    if (knowsTerm && suggestedInstallment > 0L && (installmentText.isBlank() || cuotaAutoSynced)) {
+      installmentText = suggestedInstallment.toString()
+      cuotaAutoSynced = true
+    }
+  }
+
   val draftSimSingle = simSingleText.replace(".", "").replace(",", "").trim().toLongOrNull() ?: 0L
   val draftSimRow = (simSingleInstallmentText.trim().toIntOrNull() ?: 1).coerceIn(1, MAX_CREDIT_INSTALLMENTS)
   val draftSimMonthly = simMonthlyText.replace(".", "").replace(",", "").trim().toLongOrNull() ?: 0L
@@ -330,14 +366,115 @@ fun CreditEditorSheet(
         )
       }
 
+      // Optional installment count choice
+      Text(
+        text = "Plazo en cuotas (opcional)",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(4.dp),
+          horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Surface(
+            shape = MaterialTheme.shapes.small,
+            color = if (!knowsTerm) MaterialTheme.colorScheme.primary else Color.Transparent,
+            modifier = Modifier
+              .weight(1f)
+              .height(44.dp)
+              .clickable {
+                knowsTerm = false
+                validationError = null
+              }
+              .testTag("credit_term_auto_btn"),
+          ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+              Text(
+                text = "Calcular automáticamente",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (!knowsTerm) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+
+          Surface(
+            shape = MaterialTheme.shapes.small,
+            color = if (knowsTerm) MaterialTheme.colorScheme.primary else Color.Transparent,
+            modifier = Modifier
+              .weight(1f)
+              .height(44.dp)
+              .clickable {
+                knowsTerm = true
+                if (installmentText.isBlank()) cuotaAutoSynced = true
+                validationError = null
+              }
+              .testTag("credit_term_known_btn"),
+          ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+              Text(
+                text = "Sé a cuántas cuotas está",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (knowsTerm) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+        }
+      }
+
+      if (knowsTerm) {
+        OutlinedTextField(
+          value = knownTermText,
+          onValueChange = {
+            knownTermText = it.filter(Char::isDigit).take(3)
+            validationError = null
+          },
+          label = { Text("¿A cuántas cuotas está? (1–360)") },
+          supportingText = {
+            Text(
+              if (suggestedInstallment > 0L) {
+                "Cuota estimada para $draftKnownTerm cuotas (con seguros): ${formatCop(suggestedInstallment)}"
+              } else {
+                "Ingresa el número de cuotas pendientes o pactadas; la cuota se calcula automáticamente si la dejas vacía."
+              }
+            )
+          },
+          suffix = { Text("cuotas") },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("credit_known_term_input"),
+        )
+      }
+
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         OutlinedTextField(
           value = installmentText,
-          onValueChange = { installmentText = it.filter(Char::isDigit); validationError = null },
-          label = { Text("Cuota total (COP)") },
+          onValueChange = {
+            installmentText = it.filter(Char::isDigit)
+            cuotaAutoSynced = false
+            validationError = null
+          },
+          label = {
+            Text(if (knowsTerm) "Cuota total (opcional)" else "Cuota total (COP)")
+          },
           prefix = { Text("$ ") },
           singleLine = true,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -356,6 +493,38 @@ fun CreditEditorSheet(
             .weight(1f)
             .testTag("credit_insurance_input"),
         )
+      }
+
+      if (knowsTerm && suggestedInstallment > 0L && draftManualInstallment > 0L && draftManualInstallment != suggestedInstallment) {
+        Surface(
+          shape = MaterialTheme.shapes.small,
+          color = CatColorCredito.copy(alpha = 0.08f),
+          border = BorderStroke(1.dp, CatColorCredito.copy(alpha = 0.35f)),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(
+              text = "Cuota calculada ($draftKnownTerm cuotas): ${formatCop(suggestedInstallment)}",
+              style = MaterialTheme.typography.bodySmall,
+              color = CatColorCredito,
+              modifier = Modifier.weight(1f),
+            )
+            TextButton(
+              onClick = {
+                installmentText = suggestedInstallment.toString()
+                cuotaAutoSynced = true
+                validationError = null
+              },
+              modifier = Modifier.testTag("use_suggested_installment_btn"),
+            ) {
+              Text("Usar esta cuota", fontWeight = FontWeight.Bold)
+            }
+          }
+        }
       }
 
       // Next due date selector
@@ -573,8 +742,21 @@ fun CreditEditorSheet(
             val principal = principalText.toLongOrNull()
             val original = originalText.toLongOrNull() ?: principal ?: 0L
             val ea = eaRateText.replace(",", ".").toDoubleOrNull()
-            val cuota = installmentText.toLongOrNull()
+            val knownTerm = if (knowsTerm) knownTermText.trim().toIntOrNull() else 0
             val insurance = insuranceText.toLongOrNull() ?: 0L
+            val manualCuota = installmentText.toLongOrNull()
+            val computedCuota = if (
+              knowsTerm &&
+              knownTerm != null &&
+              knownTerm in 1..MAX_CREDIT_INSTALLMENTS &&
+              principal != null &&
+              principal > 0L &&
+              ea != null &&
+              ea in 0.0..200.0
+            ) {
+              calculateInstallmentForTermCop(principal, ea, knownTerm, insurance)
+            } else null
+            val cuota = if (manualCuota != null && manualCuota > 0L) manualCuota else computedCuota
             val dueDay = nextDueDayText.toIntOrNull()
             val single = simSingleText.toLongOrNull() ?: 0L
             val singleRow = simSingleInstallmentText.toIntOrNull() ?: 1
@@ -584,6 +766,8 @@ fun CreditEditorSheet(
               cleanName.isBlank() -> validationError = "Ingresa el nombre del crédito."
               principal == null || principal < 0L -> validationError = "Ingresa el saldo de capital."
               ea == null || ea < 0.0 || ea > 200.0 -> validationError = "Tasa EA inválida (0 a 200%)."
+              knowsTerm && (knownTerm == null || knownTerm !in 1..MAX_CREDIT_INSTALLMENTS) ->
+                validationError = "Indica a cuántas cuotas está (entre 1 y 360) o cambia a cálculo automático."
               cuota == null || cuota <= 0L -> validationError = "Ingresa la cuota total mensual."
               dueDay == null || dueDay !in 1..31 -> validationError = "El día de cuota debe estar entre 1 y 31."
               singleRow !in 1..MAX_CREDIT_INSTALLMENTS -> validationError = "La cuota del abono único debe estar entre 1 y 360."
@@ -594,6 +778,7 @@ fun CreditEditorSheet(
                 ea,
                 cuota,
                 insurance,
+                if (knowsTerm) (knownTerm ?: 0) else 0,
                 nextDueYear,
                 nextDueMonth,
                 dueDay,
@@ -669,7 +854,7 @@ fun CreditPlanSheet(
         fontWeight = FontWeight.Bold,
       )
       Text(
-        text = "Toca una cuota para registrar o editar el abono real (Columna N). ${if (credit.linkToMonthlyLists) "Vinculado a listas del mes." else "Control solo en Créditos."}",
+        text = "Toca una cuota para registrar o editar el abono real (Columna N). ${if (credit.knownTermInstallments > 0L) "Plazo indicado: ${credit.knownTermInstallments} cuotas. " else ""}${if (credit.linkToMonthlyLists) "Vinculado a listas del mes." else "Control solo en Créditos."}",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )

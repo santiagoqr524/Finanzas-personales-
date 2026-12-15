@@ -397,6 +397,7 @@ test("Credits subcollection: owner & shared member can manage credits, Column N 
       eaRatePercent: 15.2,
       totalInstallmentCop: 1120000,
       insuranceCop: 45000,
+      knownTermInstallments: 36,
       nextDueYear: 2027,
       nextDueMonth: 1,
       nextDueDay: 15,
@@ -411,11 +412,38 @@ test("Credits subcollection: owner & shared member can manage credits, Column N 
     })
   );
 
-  // Shared member Bob can list, toggle linkToMonthlyLists, and record Column N real extra payment
+  // Legacy credit without knownTermInstallments also succeeds (backwards compatibility)
+  await assertSucceeds(
+    hhRef.collection("credits").doc("cred_legacy").set({
+      householdId: HOUSEHOLD_ID,
+      memberEmails: sharedEmails,
+      createdByUid: ALICE_UID,
+      name: "Crédito Auto-Calculado",
+      principalBalanceCop: 10000000,
+      originalPrincipalCop: 10000000,
+      eaRatePercent: 12.0,
+      totalInstallmentCop: 450000,
+      insuranceCop: 0,
+      nextDueYear: 2027,
+      nextDueMonth: 1,
+      nextDueDay: 1,
+      simExtraSingleCop: 0,
+      simExtraSingleInstallment: 1,
+      simExtraMonthlyCop: 0,
+      realExtraPayments: {},
+      linkToMonthlyLists: false,
+      notes: "",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Shared member Bob can list, toggle linkToMonthlyLists, update knownTermInstallments, and record Column N real extra payment
   const bobCredits = bobDb.collection("households").doc(HOUSEHOLD_ID).collection("credits");
   await assertSucceeds(bobCredits.where("memberEmails", "array-contains", BOB_EMAIL).get());
   await assertSucceeds(
     bobCredits.doc("cred_1").update({
+      knownTermInstallments: 0,
       realExtraPayments: { "1": 500000, "2": 350000 },
       linkToMonthlyLists: false,
       updatedAt: new Date(Date.now() - 500),
@@ -432,10 +460,22 @@ test("Credits subcollection: owner & shared member can manage credits, Column N 
     })
   );
 
-  // Validation rejects installment > 360 or ghost field
+  // Validation rejects installment > 360, invalid knownTermInstallments, or ghost field
   await assertFails(
     creditRef.update({
       simExtraSingleInstallment: 400,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+  await assertFails(
+    creditRef.update({
+      knownTermInstallments: 400,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+  await assertFails(
+    creditRef.update({
+      knownTermInstallments: -1,
       updatedAt: new Date(Date.now() - 100),
     })
   );

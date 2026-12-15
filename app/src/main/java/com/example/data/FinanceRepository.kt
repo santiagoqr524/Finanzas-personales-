@@ -821,6 +821,7 @@ class FinanceRepository(
     eaRatePercent: Double,
     totalInstallmentCop: Long,
     insuranceCop: Long,
+    knownTermInstallments: Int = 0,
     nextDueYear: Int,
     nextDueMonth: Int,
     nextDueDay: Int,
@@ -844,6 +845,9 @@ class FinanceRepository(
       require(eaRatePercent in 0.0..200.0) { "La tasa EA debe estar entre 0% y 200%." }
       require(totalInstallmentCop in 1L..100_000_000_000L) { "La cuota total debe ser mayor a $0." }
       require(insuranceCop in 0L..100_000_000_000L) { "Valor de seguros inválido." }
+      require(knownTermInstallments in 0..MAX_CREDIT_INSTALLMENTS) {
+        "El plazo indicado debe estar entre 0 y $MAX_CREDIT_INSTALLMENTS cuotas."
+      }
       require(nextDueYear in 2000..2100 && nextDueMonth in 1..12 && nextDueDay in 1..31) {
         "Fecha de próxima cuota inválida."
       }
@@ -868,6 +872,7 @@ class FinanceRepository(
             "eaRatePercent" to eaRatePercent,
             "totalInstallmentCop" to totalInstallmentCop,
             "insuranceCop" to insuranceCop,
+            "knownTermInstallments" to knownTermInstallments.toLong(),
             "nextDueYear" to nextDueYear.toLong(),
             "nextDueMonth" to nextDueMonth.toLong(),
             "nextDueDay" to nextDueDay.toLong(),
@@ -894,6 +899,7 @@ class FinanceRepository(
             "eaRatePercent" to eaRatePercent,
             "totalInstallmentCop" to totalInstallmentCop,
             "insuranceCop" to insuranceCop,
+            "knownTermInstallments" to knownTermInstallments.toLong(),
             "nextDueYear" to nextDueYear.toLong(),
             "nextDueMonth" to nextDueMonth.toLong(),
             "nextDueDay" to nextDueDay.toLong(),
@@ -1125,6 +1131,7 @@ class FinanceRepository(
                 "eaRatePercent" to cr.eaRatePercent,
                 "totalInstallmentCop" to cr.totalInstallmentCop,
                 "insuranceCop" to cr.insuranceCop,
+                "knownTermInstallments" to 0L,
                 "nextDueYear" to cr.nextDueYear.toLong(),
                 "nextDueMonth" to cr.nextDueMonth.toLong(),
                 "nextDueDay" to cr.nextDueDay.toLong(),

@@ -461,6 +461,12 @@ private fun CreditComparisonCard(
             text = "Cuota: ${formatCop(credit.totalInstallmentCop)}",
             color = MaterialTheme.colorScheme.primary,
           )
+          if (credit.knownTermInstallments > 0L) {
+            CreditChipBadge(
+              text = "Plazo: ${credit.knownTermInstallments} cuotas",
+              color = CatColorCredito,
+            )
+          }
           if (credit.insuranceCop > 0L) {
             CreditChipBadge(
               text = "Seguros: ${formatCop(credit.insuranceCop)}",

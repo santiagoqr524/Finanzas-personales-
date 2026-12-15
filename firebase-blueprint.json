@@ -94,6 +94,7 @@
         "eaRatePercent": { "type": "number" },
         "totalInstallmentCop": { "type": "integer" },
         "insuranceCop": { "type": "integer" },
+        "knownTermInstallments": { "type": "integer", "description": "Plazo conocido en cuotas (0 = calcular automáticamente, 1-360 = indicado por el usuario)." },
         "nextDueYear": { "type": "integer" },
         "nextDueMonth": { "type": "integer" },
         "nextDueDay": { "type": "integer" },

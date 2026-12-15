@@ -1522,14 +1522,35 @@
             <input id="cEaRate" type="number" min="0" max="200" step="0.01" required placeholder="14.50" />
           </div>
         </div>
+        <div style="margin-bottom:10px;">
+          <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:5px;">Plazo en cuotas (opcional)</label>
+          <div class="segmented" style="margin-bottom:0;">
+            <button type="button" id="cTermAutoBtn" class="active">Calcular automáticamente</button>
+            <button type="button" id="cTermKnownBtn">Sé a cuántas cuotas está</button>
+          </div>
+        </div>
+
+        <div class="field" id="cKnownTermWrap" style="display:none;">
+          <label for="cKnownTerm">¿A cuántas cuotas está? (1–360)</label>
+          <input id="cKnownTerm" type="number" min="1" max="360" step="1" placeholder="Ej. 36" />
+          <small id="cKnownTermHelp" style="color:var(--muted);font-size:0.74rem;">Ingresa el número de cuotas; si dejas la cuota vacía, la calculamos automáticamente.</small>
+        </div>
+
         <div class="field-row">
           <div class="field">
-            <label for="cInstallment">Cuota total mensual (COP)</label>
-            <input id="cInstallment" type="number" min="1" step="1" required placeholder="1250000" />
+            <label for="cInstallment" id="cInstallmentLabel">Cuota total mensual (COP)</label>
+            <input id="cInstallment" type="number" min="1" step="1" placeholder="1250000" />
           </div>
           <div class="field">
             <label for="cInsurance">Seguros incluidos en cuota (COP)</label>
             <input id="cInsurance" type="number" min="0" step="1" value="0" placeholder="0" />
+          </div>
+        </div>
+
+        <div id="cSuggestedInstallmentBox" class="plan-preview-box" style="display:none;background:rgba(155,114,207,0.08);border-color:rgba(155,114,207,0.35);margin-bottom:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span id="cSuggestedInstallmentText" style="font-size:0.78rem;color:#6c3db5;font-weight:700;"></span>
+            <button type="button" class="btn" id="cUseSuggestedCuotaBtn" style="min-height:34px;padding:4px 10px;font-size:0.76rem;">Usar esta cuota</button>
           </div>
         </div>
 
@@ -1714,6 +1735,8 @@
       editingId: null,
       editingCreditId: null,
       creditRefreshMode: false,
+      creditKnowsTerm: false,
+      creditCuotaAutoSynced: false,
       viewingPlanCreditId: null,
       editingPlanRowNum: null,
       showCreditsGuide: false,
@@ -2705,6 +2728,7 @@
               eaRatePercent: Math.min(200, Math.max(0, eaRatePercent)),
               totalInstallmentCop,
               insuranceCop,
+              knownTermInstallments: 0,
               nextDueYear,
               nextDueMonth,
               nextDueDay,
@@ -3305,6 +3329,22 @@
       return Math.pow(1 + clamped / 100, 1 / 12) - 1;
     }
 
+    function calculateInstallmentForTermCop(principalBalanceCop, eaRatePercent, termInstallments, insuranceCop = 0) {
+      const principal = Math.max(0, Math.round(Number(principalBalanceCop) || 0));
+      const term = Math.round(Number(termInstallments) || 0);
+      const insurance = Math.max(0, Math.round(Number(insuranceCop) || 0));
+      if (principal <= 0 || term < 1 || term > MAX_CREDIT_INSTALLMENTS) return 0;
+      const monthlyRate = monthlyRateFractionFromEa(eaRatePercent);
+      let baseCuota;
+      if (monthlyRate <= 0) {
+        baseCuota = Math.ceil(principal / term);
+      } else {
+        const denom = 1 - Math.pow(1 + monthlyRate, -term);
+        baseCuota = denom <= 0 ? Math.ceil(principal / term) : Math.ceil((principal * monthlyRate) / denom);
+      }
+      return Math.min(100000000000, Math.max(1, baseCuota) + insurance);
+    }
+
     function shiftYearMonthDay(startYear, startMonth, preferredDay, monthOffset) {
       const totalMonths = (startYear * 12) + (startMonth - 1) + monthOffset;
       const targetYear = Math.floor(totalMonths / 12);
@@ -3611,6 +3651,7 @@
               <div class="item-meta">
                 <span class="badge" style="background:rgba(155,114,207,0.14);color:var(--lila);">${Number(c.eaRatePercent || 0).toFixed(2)}% EA (${s.monthlyRatePercent.toFixed(2)}% mes)</span>
                 <span class="badge">Cuota: ${formatCop(c.totalInstallmentCop)}</span>
+                ${Number(c.knownTermInstallments) > 0 ? `<span class="badge" style="background:rgba(155,114,207,0.14);color:var(--lila);">Plazo: ${Number(c.knownTermInstallments)} cuotas</span>` : ""}
                 ${Number(c.insuranceCop) > 0 ? `<span class="badge">Seguros: ${formatCop(c.insuranceCop)}</span>` : ""}
                 <span class="badge" style="background:rgba(217,119,6,0.12);color:#b45309;">Próx: ${formatShortDueDate(c.nextDueYear, c.nextDueMonth, c.nextDueDay)}</span>
               </div>
@@ -3700,10 +3741,60 @@
       ).join("");
     }
 
+    function setCreditTermMode(knowsTerm) {
+      state.creditKnowsTerm = !!knowsTerm;
+      document.getElementById("cTermAutoBtn").classList.toggle("active", !state.creditKnowsTerm);
+      document.getElementById("cTermKnownBtn").classList.toggle("active", state.creditKnowsTerm);
+      document.getElementById("cKnownTermWrap").style.display = state.creditKnowsTerm ? "block" : "none";
+      document.getElementById("cInstallmentLabel").textContent = state.creditKnowsTerm
+        ? "Cuota total mensual (opcional, COP)"
+        : "Cuota total mensual (COP)";
+      if (state.creditKnowsTerm && !document.getElementById("cInstallment").value.trim()) {
+        state.creditCuotaAutoSynced = true;
+      }
+      updateCreditDraftPreview();
+    }
+
+    function computeCreditSuggestedInstallment() {
+      if (!state.creditKnowsTerm) return 0;
+      const principal = parseInt(document.getElementById("cPrincipal").value, 10) || 0;
+      const term = parseInt(document.getElementById("cKnownTerm").value, 10) || 0;
+      const insurance = parseInt(document.getElementById("cInsurance").value, 10) || 0;
+      const eaRatePercent = parseFloat(document.getElementById("cEaRate").value) || 0;
+      if (principal <= 0 || term < 1 || term > MAX_CREDIT_INSTALLMENTS) return 0;
+      return calculateInstallmentForTermCop(principal, eaRatePercent, term, insurance);
+    }
+
     function updateCreditDraftPreview() {
       const box = document.getElementById("creditSimPreview");
       const principal = parseInt(document.getElementById("cPrincipal").value, 10) || 0;
-      const installment = parseInt(document.getElementById("cInstallment").value, 10) || 0;
+      const termVal = parseInt(document.getElementById("cKnownTerm").value, 10) || 0;
+      const suggested = computeCreditSuggestedInstallment();
+      const installmentInput = document.getElementById("cInstallment");
+
+      if (state.creditKnowsTerm && suggested > 0 && (!installmentInput.value.trim() || state.creditCuotaAutoSynced)) {
+        installmentInput.value = String(suggested);
+        state.creditCuotaAutoSynced = true;
+      }
+
+      const knownHelp = document.getElementById("cKnownTermHelp");
+      if (knownHelp) {
+        knownHelp.textContent = suggested > 0
+          ? `Cuota estimada para ${termVal} cuotas (con seguros): ${formatCop(suggested)}`
+          : "Ingresa el número de cuotas; si dejas la cuota vacía, la calculamos automáticamente.";
+      }
+
+      const manualInstallment = parseInt(installmentInput.value, 10) || 0;
+      const suggestedBox = document.getElementById("cSuggestedInstallmentBox");
+      if (state.creditKnowsTerm && suggested > 0 && manualInstallment > 0 && manualInstallment !== suggested) {
+        document.getElementById("cSuggestedInstallmentText").textContent =
+          `Cuota calculada (${termVal} cuotas): ${formatCop(suggested)}`;
+        suggestedBox.style.display = "block";
+      } else {
+        suggestedBox.style.display = "none";
+      }
+
+      const installment = manualInstallment > 0 ? manualInstallment : suggested;
       const insurance = parseInt(document.getElementById("cInsurance").value, 10) || 0;
       const eaRatePercent = parseFloat(document.getElementById("cEaRate").value) || 0;
       const simSingle = parseInt(document.getElementById("cSimSingle").value, 10) || 0;
@@ -3760,6 +3851,9 @@
       document.getElementById("cPrincipal").value = credit ? String(credit.principalBalanceCop ?? "") : "";
       document.getElementById("cOriginal").value = credit ? String(credit.originalPrincipalCop ?? "") : "";
       document.getElementById("cEaRate").value = credit ? String(credit.eaRatePercent ?? "") : "";
+      const savedKnownTerm = credit ? (Number(credit.knownTermInstallments) || 0) : 0;
+      state.creditCuotaAutoSynced = false;
+      document.getElementById("cKnownTerm").value = savedKnownTerm > 0 ? String(savedKnownTerm) : "";
       document.getElementById("cInstallment").value = credit ? String(credit.totalInstallmentCop ?? "") : "";
       document.getElementById("cInsurance").value = credit ? String(credit.insuranceCop ?? 0) : "0";
       populateCreditDueDateSelectors(
@@ -3781,7 +3875,7 @@
         `Limpiar Columna N (${realCount} abonos reales ya reflejados en el extracto nuevo)`;
 
       document.getElementById("deleteCreditBtn").style.display = credit ? "inline-flex" : "none";
-      updateCreditDraftPreview();
+      setCreditTermMode(savedKnownTerm > 0);
       document.getElementById("creditEditorModal").classList.add("open");
     }
 
@@ -3789,6 +3883,8 @@
       document.getElementById("creditEditorModal").classList.remove("open");
       state.editingCreditId = null;
       state.creditRefreshMode = false;
+      state.creditKnowsTerm = false;
+      state.creditCuotaAutoSynced = false;
     }
 
     async function toggleCreditLink(creditId) {
@@ -3866,9 +3962,10 @@
       }
       const c = comparison.credit;
       document.getElementById("planModalTitle").textContent = `Plan_* — ${c.name}`;
-      document.getElementById("planModalSub").textContent = c.linkToMonthlyLists
+      const plazoTag = Number(c.knownTermInstallments) > 0 ? `Plazo indicado: ${Number(c.knownTermInstallments)} cuotas. ` : "";
+      document.getElementById("planModalSub").textContent = plazoTag + (c.linkToMonthlyLists
         ? "Columna N vinculada: al guardar un abono mayor a $0 también se agrega a tus listas del mes actual."
-        : "Control solo en Créditos (sin modificar tus listas mensuales).";
+        : "Control solo en Créditos (sin modificar tus listas mensuales).");
 
       document.getElementById("planSummaryBar").innerHTML = `
         <span>Proyectado: <strong>${comparison.withExtras.exceeds360 ? "> 360" : comparison.withExtras.installmentCount} cuotas</strong></span>
@@ -3996,7 +4093,22 @@
     };
     document.getElementById("savePlanAbonoBtn").onclick = savePlanRealExtra;
 
-    ["cPrincipal", "cInstallment", "cInsurance", "cEaRate", "cSimSingle", "cSimSingleRow", "cSimMonthly", "cDueDay", "cDueMonth", "cDueYear", "cClearRealExtras"].forEach((id) => {
+    document.getElementById("cTermAutoBtn").onclick = () => setCreditTermMode(false);
+    document.getElementById("cTermKnownBtn").onclick = () => setCreditTermMode(true);
+    document.getElementById("cUseSuggestedCuotaBtn").onclick = () => {
+      const suggested = computeCreditSuggestedInstallment();
+      if (suggested > 0) {
+        document.getElementById("cInstallment").value = String(suggested);
+        state.creditCuotaAutoSynced = true;
+        updateCreditDraftPreview();
+      }
+    };
+    document.getElementById("cInstallment").addEventListener("input", () => {
+      state.creditCuotaAutoSynced = false;
+      updateCreditDraftPreview();
+    });
+
+    ["cPrincipal", "cKnownTerm", "cInsurance", "cEaRate", "cSimSingle", "cSimSingleRow", "cSimMonthly", "cDueDay", "cDueMonth", "cDueYear", "cClearRealExtras"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) {
         el.addEventListener("input", updateCreditDraftPreview);
@@ -4024,8 +4136,28 @@
       const principalBalanceCop = parseInt(document.getElementById("cPrincipal").value, 10);
       const rawOriginal = parseInt(document.getElementById("cOriginal").value, 10);
       const eaRatePercent = parseFloat(document.getElementById("cEaRate").value);
-      const totalInstallmentCop = parseInt(document.getElementById("cInstallment").value, 10);
       const insuranceCop = Math.max(0, parseInt(document.getElementById("cInsurance").value, 10) || 0);
+      const knownTermInstallments = state.creditKnowsTerm
+        ? parseInt(document.getElementById("cKnownTerm").value, 10)
+        : 0;
+      const manualInstallmentCop = parseInt(document.getElementById("cInstallment").value, 10);
+      const suggestedInstallmentCop = (
+        state.creditKnowsTerm &&
+        !Number.isNaN(knownTermInstallments) &&
+        knownTermInstallments >= 1 &&
+        knownTermInstallments <= MAX_CREDIT_INSTALLMENTS &&
+        !Number.isNaN(principalBalanceCop) &&
+        principalBalanceCop > 0 &&
+        !Number.isNaN(eaRatePercent) &&
+        eaRatePercent >= 0 &&
+        eaRatePercent <= 200
+      )
+        ? calculateInstallmentForTermCop(principalBalanceCop, eaRatePercent, knownTermInstallments, insuranceCop)
+        : 0;
+      const totalInstallmentCop = (!Number.isNaN(manualInstallmentCop) && manualInstallmentCop > 0)
+        ? manualInstallmentCop
+        : suggestedInstallmentCop;
+
       const nextDueDay = parseInt(document.getElementById("cDueDay").value, 10);
       const nextDueMonth = parseInt(document.getElementById("cDueMonth").value, 10);
       const nextDueYear = parseInt(document.getElementById("cDueYear").value, 10);
@@ -4040,6 +4172,9 @@
       if (!name || name.length > 80) errMsg = "Ingresa el nombre del crédito (máximo 80 caracteres).";
       else if (Number.isNaN(principalBalanceCop) || principalBalanceCop < 0) errMsg = "Ingresa el saldo de capital actual.";
       else if (Number.isNaN(eaRatePercent) || eaRatePercent < 0 || eaRatePercent > 200) errMsg = "La tasa EA debe estar entre 0% y 200%.";
+      else if (state.creditKnowsTerm && (Number.isNaN(knownTermInstallments) || knownTermInstallments < 1 || knownTermInstallments > MAX_CREDIT_INSTALLMENTS)) {
+        errMsg = "Indica a cuántas cuotas está (entre 1 y 360) o cambia a cálculo automático.";
+      }
       else if (Number.isNaN(totalInstallmentCop) || totalInstallmentCop <= 0) errMsg = "La cuota total mensual debe ser mayor a $0.";
       else if (simExtraSingleInstallment < 1 || simExtraSingleInstallment > MAX_CREDIT_INSTALLMENTS) errMsg = "La cuota de aplicación debe estar entre 1 y 360.";
 
@@ -4064,6 +4199,7 @@
             eaRatePercent,
             totalInstallmentCop,
             insuranceCop,
+            knownTermInstallments: state.creditKnowsTerm ? knownTermInstallments : 0,
             nextDueYear,
             nextDueMonth,
             nextDueDay,
@@ -4086,6 +4222,7 @@
             eaRatePercent,
             totalInstallmentCop,
             insuranceCop,
+            knownTermInstallments: state.creditKnowsTerm ? knownTermInstallments : 0,
             nextDueYear,
             nextDueMonth,
             nextDueDay,

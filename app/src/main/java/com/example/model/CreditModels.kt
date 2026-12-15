@@ -7,6 +7,7 @@ import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -27,6 +28,7 @@ data class CreditAccount(
   val eaRatePercent: Double = 0.0,
   val totalInstallmentCop: Long = 0L,
   val insuranceCop: Long = 0L,
+  val knownTermInstallments: Long = 0L,
   val nextDueYear: Long = 2026L,
   val nextDueMonth: Long = 12L,
   val nextDueDay: Long = 15L,
@@ -98,6 +100,28 @@ data class CreditsPortfolioSummary(
 fun monthlyRateFractionFromEa(eaRatePercent: Double): Double {
   val eaFraction = (eaRatePercent.coerceIn(0.0, 200.0)) / 100.0
   return (1.0 + eaFraction).pow(1.0 / 12.0) - 1.0
+}
+
+fun calculateInstallmentForTermCop(
+  principalBalanceCop: Long,
+  eaRatePercent: Double,
+  termInstallments: Int,
+  insuranceCop: Long = 0L,
+): Long {
+  if (principalBalanceCop <= 0L || termInstallments !in 1..MAX_CREDIT_INSTALLMENTS) return 0L
+  val monthlyRate = monthlyRateFractionFromEa(eaRatePercent)
+  val baseCuota = if (monthlyRate <= 0.0) {
+    ceil(principalBalanceCop.toDouble() / termInstallments.toDouble()).toLong()
+  } else {
+    val denom = 1.0 - (1.0 + monthlyRate).pow(-termInstallments.toDouble())
+    if (denom <= 0.0) {
+      ceil(principalBalanceCop.toDouble() / termInstallments.toDouble()).toLong()
+    } else {
+      ceil((principalBalanceCop.toDouble() * monthlyRate) / denom).toLong()
+    }
+  }
+  return (baseCuota.coerceAtLeast(1L) + insuranceCop.coerceAtLeast(0L))
+    .coerceAtMost(100_000_000_000L)
 }
 
 private fun shiftYearMonthDay(
