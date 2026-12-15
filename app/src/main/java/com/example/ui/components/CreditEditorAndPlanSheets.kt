@@ -22,13 +22,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,11 +57,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.CreditAccount
@@ -651,7 +659,7 @@ fun CreditEditorSheet(
         }
       }
 
-      if (editingCredit != null && editingCredit.realExtraPayments.isNotEmpty()) {
+      if (editingCredit != null && (editingCredit.realExtraPayments.isNotEmpty() || editingCredit.paidInstallments.isNotEmpty())) {
         Surface(
           shape = MaterialTheme.shapes.medium,
           color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
@@ -663,9 +671,9 @@ fun CreditEditorSheet(
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
             Column(modifier = Modifier.weight(1f)) {
-              Text("Limpiar Columna N (abonos reales)", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+              Text("Reiniciar historial (Columna N y cuotas pagadas)", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
               Text(
-                "Actívalo al actualizar con extracto nuevo (${editingCredit.realExtraPayments.size} registros).",
+                "Actívalo al actualizar con extracto nuevo (${editingCredit.realExtraPayments.size} abonos, ${editingCredit.totalPaidInstallmentsCount} cuotas pagadas).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -831,6 +839,7 @@ fun CreditPlanSheet(
   summary: CreditComparisonSummary,
   isMutating: Boolean,
   onDismiss: () -> Unit,
+  onToggleInstallmentPaid: (CreditAccount, Int) -> Unit,
   onRecordRealExtra: (CreditAccount, Int, Long) -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -854,37 +863,102 @@ fun CreditPlanSheet(
         fontWeight = FontWeight.Bold,
       )
       Text(
-        text = "Toca una cuota para registrar o editar el abono real (Columna N). ${if (credit.knownTermInstallments > 0L) "Plazo indicado: ${credit.knownTermInstallments} cuotas. " else ""}${if (credit.linkToMonthlyLists) "Vinculado a listas del mes." else "Control solo en Créditos."}",
+        text = if (credit.knownTermInstallments > 0L) {
+          "Plazo indicado: ${credit.knownTermInstallments} cuotas • Toca una cuota para abono Col. N."
+        } else {
+          "Toca una cuota para registrar o editar el abono real (Columna N)."
+        },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
 
-      Spacer(modifier = Modifier.height(10.dp))
+      Spacer(modifier = Modifier.height(8.dp))
 
-      // Quick summary pill row
+      // Verification mode banner
+      Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = if (credit.linkToMonthlyLists) {
+          ColorIncomeGreen.copy(alpha = 0.09f)
+        } else {
+          MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+        },
+        border = BorderStroke(
+          1.dp,
+          if (credit.linkToMonthlyLists) ColorIncomeGreen.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Row(
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Icon(
+            imageVector = if (credit.linkToMonthlyLists) Icons.Rounded.Link else Icons.Rounded.TaskAlt,
+            contentDescription = null,
+            tint = if (credit.linkToMonthlyLists) ColorIncomeGreen else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+          )
+          Text(
+            text = if (credit.linkToMonthlyLists) {
+              "Modo vinculado con Listas: al marcar «Realizado» en tu lista del mes, la cuota se cancela automáticamente aquí."
+            } else {
+              "Modo manual: marca las casillas de verificación para indicar qué cuotas ya pagaste y actualizar tu saldo."
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.height(8.dp))
+
+      // Bank-statement live summary card
       Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
         modifier = Modifier.fillMaxWidth(),
       ) {
-        Row(
+        Column(
           modifier = Modifier.padding(10.dp),
-          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-          Column {
-            Text("Cuotas proyectadas", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-              text = if (summary.withExtras.exceeds360) "> 360" else "${summary.withExtras.installmentCount} cuotas",
-              style = MaterialTheme.typography.titleSmall,
-              fontWeight = FontWeight.Bold,
-            )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Column {
+              Text("Saldo actual (extracto)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              Text(
+                text = formatCop(summary.currentBalanceCop),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (summary.currentBalanceCop == 0L) ColorIncomeGreen else MaterialTheme.colorScheme.primary,
+              )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+              Text("Cuotas pagadas", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              Text(
+                text = "${summary.paidInstallmentCount} / ${if (summary.withExtras.exceeds360) ">360" else summary.withExtras.installmentCount}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (summary.paidInstallmentCount > 0) ColorIncomeGreen else MaterialTheme.colorScheme.onSurface,
+              )
+            }
           }
-          Column(horizontalAlignment = Alignment.End) {
-            Text("Total abonos reales (Col. N)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
             Text(
-              text = formatCop(summary.totalRealExtraPaidCop),
-              style = MaterialTheme.typography.titleSmall,
-              fontWeight = FontWeight.Bold,
+              text = "Total pagado: ${formatCop(summary.totalPaidSoFarCop)}",
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+              text = "Abonos Col. N: ${formatCop(summary.totalRealExtraPaidCop)}",
+              style = MaterialTheme.typography.labelSmall,
+              fontWeight = FontWeight.SemiBold,
               color = CatColorAbonosCapital,
             )
           }
@@ -896,18 +970,30 @@ fun CreditPlanSheet(
       LazyColumn(
         modifier = Modifier
           .fillMaxWidth()
-          .height(420.dp),
+          .height(390.dp),
         contentPadding = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         items(summary.withExtras.rows, key = { it.installmentNumber }) { row ->
           val hasRealExtra = row.realExtraCop > 0L
+          val isPaid = row.paid
+          val isNextDue = !isPaid && row.installmentNumber == summary.nextUnpaidInstallmentNumber
           Surface(
             shape = MaterialTheme.shapes.medium,
-            color = if (hasRealExtra) CatColorAbonosCapital.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface,
+            color = when {
+              isPaid -> ColorIncomeGreen.copy(alpha = 0.09f)
+              hasRealExtra -> CatColorAbonosCapital.copy(alpha = 0.08f)
+              isNextDue -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+              else -> MaterialTheme.colorScheme.surface
+            },
             border = BorderStroke(
-              1.dp,
-              if (hasRealExtra) CatColorAbonosCapital.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant,
+              width = if (isNextDue) 1.5.dp else 1.dp,
+              color = when {
+                isPaid -> ColorIncomeGreen.copy(alpha = 0.45f)
+                hasRealExtra -> CatColorAbonosCapital.copy(alpha = 0.45f)
+                isNextDue -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                else -> MaterialTheme.colorScheme.outlineVariant
+              },
             ),
             modifier = Modifier
               .fillMaxWidth()
@@ -916,47 +1002,137 @@ fun CreditPlanSheet(
                 abonoAmountText = if (row.realExtraCop > 0L) row.realExtraCop.toString() else ""
               },
           ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Text(
-                  text = "Cuota #${row.installmentNumber} • ${formatShortDueDate(row.dueYear, row.dueMonth, row.dueDay)}",
-                  style = MaterialTheme.typography.titleSmall,
-                  fontWeight = FontWeight.Bold,
-                )
-                Text(
-                  text = if (hasRealExtra) "Col. N: ${formatCop(row.realExtraCop)}" else "+ Abono Col. N",
-                  style = MaterialTheme.typography.labelMedium,
-                  fontWeight = FontWeight.Bold,
-                  color = if (hasRealExtra) CatColorAbonosCapital else MaterialTheme.colorScheme.primary,
-                )
-              }
-
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-              ) {
-                Text(
-                  text = "Cap: ${formatCop(row.regularPrincipalCop)} • Int: ${formatCop(row.interestCop)}",
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                  text = "Saldo: ${formatCop(row.endingBalanceCop)}",
-                  style = MaterialTheme.typography.bodySmall,
-                  fontWeight = FontWeight.SemiBold,
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              if (!credit.linkToMonthlyLists) {
+                Checkbox(
+                  checked = isPaid,
+                  onCheckedChange = { onToggleInstallmentPaid(credit, row.installmentNumber) },
+                  enabled = !isMutating,
+                  colors = CheckboxDefaults.colors(
+                    checkedColor = ColorIncomeGreen,
+                    checkmarkColor = Color.White,
+                  ),
+                  modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("plan_paid_checkbox_${row.installmentNumber}"),
                 )
               }
 
-              if (row.simExtraCop > 0L) {
-                Text(
-                  text = "Simulación incluida: +${formatCop(row.simExtraCop)} a capital",
-                  style = MaterialTheme.typography.labelSmall,
-                  color = ColorIncomeGreen,
-                )
+              Column(
+                modifier = Modifier
+                  .weight(1f)
+                  .alpha(if (isPaid) 0.78f else 1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Text(
+                    text = "Cuota #${row.installmentNumber} • ${formatShortDueDate(row.dueYear, row.dueMonth, row.dueDay)}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    textDecoration = if (isPaid) TextDecoration.LineThrough else TextDecoration.None,
+                    modifier = Modifier.weight(1f),
+                  )
+                  when {
+                    isPaid -> {
+                      Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = ColorIncomeGreen.copy(alpha = 0.16f),
+                      ) {
+                        Row(
+                          modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                          verticalAlignment = Alignment.CenterVertically,
+                          horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                          Icon(
+                            Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = ColorIncomeGreen,
+                            modifier = Modifier.size(13.dp),
+                          )
+                          Text(
+                            text = if (credit.linkToMonthlyLists) "Cancelada (Lista)" else "Cancelada",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = ColorIncomeGreen,
+                          )
+                        }
+                      }
+                    }
+                    isNextDue -> {
+                      Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                      ) {
+                        Text(
+                          text = "Próxima",
+                          style = MaterialTheme.typography.labelSmall,
+                          fontWeight = FontWeight.Bold,
+                          color = MaterialTheme.colorScheme.primary,
+                          modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                        )
+                      }
+                    }
+                    credit.linkToMonthlyLists -> {
+                      Text(
+                        text = "Pendiente (Lista)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    }
+                  }
+                }
+
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                  Text(
+                    text = "Cap: ${formatCop(row.regularPrincipalCop)} • Int: ${formatCop(row.interestCop)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                  Text(
+                    text = "Saldo: ${formatCop(row.endingBalanceCop)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                  )
+                }
+
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  if (row.simExtraCop > 0L) {
+                    Text(
+                      text = "Sim: +${formatCop(row.simExtraCop)} cap.",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = ColorIncomeGreen,
+                    )
+                  } else {
+                    Text(
+                      text = "Cuota mes: ${formatCop(row.regularPrincipalCop + row.interestCop + row.insuranceCop)}",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  }
+                  Text(
+                    text = if (hasRealExtra) "Col. N: ${formatCop(row.realExtraCop)}" else "+ Abono Col. N",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (hasRealExtra) CatColorAbonosCapital else MaterialTheme.colorScheme.primary,
+                  )
+                }
               }
             }
           }

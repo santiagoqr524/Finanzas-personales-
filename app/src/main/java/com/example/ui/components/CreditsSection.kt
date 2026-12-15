@@ -351,13 +351,15 @@ private fun CreditComparisonCard(
 ) {
   val credit = summary.credit
   val original = credit.originalPrincipalCop.coerceAtLeast(credit.principalBalanceCop).coerceAtLeast(1L)
-  val paidRatio = ((original - credit.principalBalanceCop).coerceAtLeast(0L).toFloat() / original.toFloat())
+  val currentBal = summary.currentBalanceCop
+  val paidRatio = ((original - currentBal).coerceAtLeast(0L).toFloat() / original.toFloat())
     .coerceIn(0f, 1f)
+  val isSettled = currentBal <= 0L
 
   Surface(
     shape = MaterialTheme.shapes.large,
     color = MaterialTheme.colorScheme.surface,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    border = BorderStroke(1.dp, if (isSettled) ColorIncomeGreen.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant),
     modifier = Modifier
       .fillMaxWidth()
       .testTag("credit_card_${credit.id}"),
@@ -371,7 +373,7 @@ private fun CreditComparisonCard(
         modifier = Modifier
           .width(6.dp)
           .fillMaxHeight()
-          .background(CatColorCredito),
+          .background(if (isSettled) ColorIncomeGreen else CatColorCredito),
       )
 
       Column(
@@ -396,26 +398,48 @@ private fun CreditComparisonCard(
               overflow = TextOverflow.Ellipsis,
             )
             Text(
-              text = "Saldo capital: ${formatCop(credit.principalBalanceCop)}",
+              text = "Saldo capital: ${formatCop(currentBal)}",
               style = MonetaryMediumStyle,
-              color = MaterialTheme.colorScheme.primary,
+              color = if (isSettled) ColorIncomeGreen else MaterialTheme.colorScheme.primary,
             )
+            if (summary.paidInstallmentCount > 0 || summary.totalRealExtraPaidCop > 0L) {
+              Text(
+                text = "Base extracto: ${formatCop(credit.principalBalanceCop)} • Pagadas: ${summary.paidInstallmentCount}/${summary.withExtras.installmentCount}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
           }
 
-          summary.priorityRankByEa?.let { rank ->
-            val badgeBg = if (rank == 1) CatColorAbonosCapital.copy(alpha = 0.14f) else CatColorCredito.copy(alpha = 0.14f)
-            val badgeText = if (rank == 1) CatColorAbonosCapital else CatColorCredito
+          if (isSettled) {
             Surface(
               shape = RoundedCornerShape(8.dp),
-              color = badgeBg,
+              color = ColorIncomeGreen.copy(alpha = 0.14f),
             ) {
               Text(
-                text = if (rank == 1) "Prioridad #1 EA" else "Prioridad #$rank EA",
+                text = "✓ Saldado",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = badgeText,
+                color = ColorIncomeGreen,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
               )
+            }
+          } else {
+            summary.priorityRankByEa?.let { rank ->
+              val badgeBg = if (rank == 1) CatColorAbonosCapital.copy(alpha = 0.14f) else CatColorCredito.copy(alpha = 0.14f)
+              val badgeText = if (rank == 1) CatColorAbonosCapital else CatColorCredito
+              Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = badgeBg,
+              ) {
+                Text(
+                  text = if (rank == 1) "Prioridad #1 EA" else "Prioridad #$rank EA",
+                  style = MaterialTheme.typography.labelSmall,
+                  fontWeight = FontWeight.Bold,
+                  color = badgeText,
+                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+              }
             }
           }
         }
@@ -424,7 +448,7 @@ private fun CreditComparisonCard(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
           LinearProgressIndicator(
             progress = { paidRatio },
-            color = CatColorCredito,
+            color = if (isSettled) ColorIncomeGreen else CatColorCredito,
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier
               .fillMaxWidth()
@@ -474,8 +498,12 @@ private fun CreditComparisonCard(
             )
           }
           CreditChipBadge(
-            text = "Próx: ${formatShortDueDate(credit.nextDueYear.toInt(), credit.nextDueMonth.toInt(), credit.nextDueDay.toInt())}",
-            color = ColorPendingAmber,
+            text = if (isSettled) {
+              "✓ Crédito saldado"
+            } else {
+              "Próx (#${summary.nextUnpaidInstallmentNumber}): ${formatShortDueDate(summary.nextDueYear, summary.nextDueMonth, summary.nextDueDay)}"
+            },
+            color = if (isSettled) ColorIncomeGreen else ColorPendingAmber,
           )
         }
 
@@ -524,7 +552,7 @@ private fun CreditComparisonCard(
                     fontWeight = FontWeight.Bold,
                   )
                   Text(
-                    text = "${summary.baseline.installmentCount} cuotas",
+                    text = if (summary.paidInstallmentCount > 0) "${summary.remainingBaselineInstallments} restantes" else "${summary.baseline.installmentCount} cuotas",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                   )
@@ -534,7 +562,7 @@ private fun CreditComparisonCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                   Text(
-                    text = "Int: ${formatCop(summary.baseline.totalInterestCop)}",
+                    text = "Int. rest: ${formatCop(summary.remainingBaselineInterestCop)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
@@ -548,7 +576,7 @@ private fun CreditComparisonCard(
                     fontWeight = FontWeight.Bold,
                   )
                   Text(
-                    text = "${summary.withExtras.installmentCount} cuotas",
+                    text = if (summary.paidInstallmentCount > 0) "${summary.remainingExtrasInstallments} restantes" else "${summary.withExtras.installmentCount} cuotas",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = ColorIncomeGreen,
@@ -559,7 +587,7 @@ private fun CreditComparisonCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                   Text(
-                    text = "Int: ${formatCop(summary.withExtras.totalInterestCop)}",
+                    text = "Int. rest: ${formatCop(summary.remainingExtrasInterestCop)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
@@ -640,9 +668,9 @@ private fun CreditComparisonCard(
                   )
                   Text(
                     text = if (credit.linkToMonthlyLists) {
-                      "Activo: los abonos a capital se registran en tus listas"
+                      "Activo: marcar «Realizado» en Listas cancela la cuota aquí"
                     } else {
-                      "Desactivado: control independiente solo en Créditos"
+                      "Desactivado: usa casillas manuales dentro de Plan y Abonos"
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -658,7 +686,7 @@ private fun CreditComparisonCard(
               )
             }
 
-            if (credit.linkToMonthlyLists) {
+            if (credit.linkToMonthlyLists && !isSettled) {
               Spacer(modifier = Modifier.height(6.dp))
               OutlinedButton(
                 onClick = onSyncInstallment,
@@ -671,7 +699,7 @@ private fun CreditComparisonCard(
                 Icon(Icons.Rounded.PlaylistAddCheck, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                  text = "Enviar cuota a $selectedMonthName (Día ${credit.nextDueDay})",
+                  text = "Enviar Cuota #${summary.nextUnpaidInstallmentNumber} a $selectedMonthName (Día ${summary.nextDueDay})",
                   style = MaterialTheme.typography.labelMedium,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,

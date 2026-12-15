@@ -36,6 +36,7 @@ data class CreditAccount(
   val simExtraSingleInstallment: Long = 1L,
   val simExtraMonthlyCop: Long = 0L,
   val realExtraPayments: Map<String, Long> = emptyMap(),
+  val paidInstallments: Map<String, Boolean> = emptyMap(),
   val linkToMonthlyLists: Boolean = false,
   val notes: String = "",
   @ServerTimestamp val createdAt: Timestamp? = null,
@@ -43,6 +44,9 @@ data class CreditAccount(
 ) {
   val totalRealExtraPaidCop: Long
     get() = realExtraPayments.values.sumOf { it.coerceAtLeast(0L) }
+
+  val totalPaidInstallmentsCount: Int
+    get() = paidInstallments.count { it.value }
 }
 
 data class CreditPlanRow(
@@ -58,6 +62,7 @@ data class CreditPlanRow(
   val realExtraCop: Long,
   val totalPaidCop: Long,
   val endingBalanceCop: Long,
+  val paid: Boolean = false,
 )
 
 data class CreditSimulationResult(
@@ -78,6 +83,17 @@ data class CreditComparisonSummary(
   val monthlyRatePercent: Double,
   val baseline: CreditSimulationResult,
   val withExtras: CreditSimulationResult,
+  val currentBalanceCop: Long,
+  val paidInstallmentCount: Int,
+  val remainingBaselineInstallments: Int,
+  val remainingExtrasInstallments: Int,
+  val remainingBaselineInterestCop: Long,
+  val remainingExtrasInterestCop: Long,
+  val totalPaidSoFarCop: Long,
+  val nextUnpaidInstallmentNumber: Int,
+  val nextDueYear: Int,
+  val nextDueMonth: Int,
+  val nextDueDay: Int,
   val installmentsSaved: Int,
   val interestSavedCop: Long,
   val insuranceSavedCop: Long,
@@ -145,6 +161,7 @@ private fun shiftYearMonthDay(
 fun simulateCreditSchedule(
   credit: CreditAccount,
   includeExtras: Boolean,
+  includeSimExtras: Boolean = includeExtras,
 ): CreditSimulationResult {
   val monthlyRate = monthlyRateFractionFromEa(credit.eaRatePercent)
   val startYear = credit.nextDueYear.toInt().coerceIn(2000, 2100)
@@ -195,8 +212,8 @@ fun simulateCreditSchedule(
     var simExtra = 0L
     var realExtra = 0L
     if (includeExtras && afterRegular > 0L) {
-      val plannedSingle = if (n == singleTargetRow) credit.simExtraSingleCop.coerceAtLeast(0L) else 0L
-      val plannedMonthly = credit.simExtraMonthlyCop.coerceAtLeast(0L)
+      val plannedSingle = if (includeSimExtras && n == singleTargetRow) credit.simExtraSingleCop.coerceAtLeast(0L) else 0L
+      val plannedMonthly = if (includeSimExtras) credit.simExtraMonthlyCop.coerceAtLeast(0L) else 0L
       val recordedReal = (credit.realExtraPayments[n.toString()] ?: 0L).coerceAtLeast(0L)
 
       realExtra = min(afterRegular, recordedReal)
@@ -207,6 +224,7 @@ fun simulateCreditSchedule(
     val appliedExtra = realExtra + simExtra
     val endingBal = (afterRegular - appliedExtra).coerceAtLeast(0L)
     val totalRowPaid = regularPrincipal + interest + insurancePerMonth + appliedExtra
+    val rowIsPaid = credit.paidInstallments[n.toString()] == true
 
     rows += CreditPlanRow(
       installmentNumber = n,
@@ -221,6 +239,7 @@ fun simulateCreditSchedule(
       realExtraCop = realExtra,
       totalPaidCop = totalRowPaid,
       endingBalanceCop = endingBal,
+      paid = rowIsPaid,
     )
 
     totalInterest += interest
@@ -247,16 +266,39 @@ fun simulateCreditSchedule(
 }
 
 fun buildCreditComparisons(credits: List<CreditAccount>): List<CreditComparisonSummary> {
-  val activeRankedIds = credits
-    .filter { it.principalBalanceCop > 0L }
-    .sortedWith(compareByDescending<CreditAccount> { it.eaRatePercent }.thenByDescending { it.principalBalanceCop })
-    .mapIndexed { index, credit -> credit.id to (index + 1) }
-    .toMap()
-
-  return credits.map { credit ->
+  val rawSummaries = credits.map { credit ->
     val monthlyRatePct = monthlyRateFractionFromEa(credit.eaRatePercent) * 100.0
     val baseline = simulateCreditSchedule(credit, includeExtras = false)
-    val withExtras = simulateCreditSchedule(credit, includeExtras = true)
+    val realOnly = simulateCreditSchedule(credit, includeExtras = true, includeSimExtras = false)
+    val withExtras = simulateCreditSchedule(credit, includeExtras = true, includeSimExtras = true)
+
+    val principalReduced = realOnly.rows.sumOf { row ->
+      (if (row.paid) row.regularPrincipalCop else 0L) + row.realExtraCop
+    }
+    val currentBalanceCop = (credit.principalBalanceCop - principalReduced).coerceAtLeast(0L)
+    val paidCount = withExtras.rows.count { it.paid }
+    val totalPaidSoFar = realOnly.rows.sumOf { row ->
+      (if (row.paid) (row.regularPrincipalCop + row.interestCop + row.insuranceCop) else 0L) + row.realExtraCop
+    }
+
+    val nextUnpaid = withExtras.rows.firstOrNull { !it.paid }
+    val nextInstallmentNum = if (currentBalanceCop <= 0L) 0 else (nextUnpaid?.installmentNumber ?: 0)
+    val startYear = credit.nextDueYear.toInt().coerceIn(2000, 2100)
+    val startMonth = credit.nextDueMonth.toInt().coerceIn(1, 12)
+    val startDay = credit.nextDueDay.toInt().coerceIn(1, 31)
+
+    val remainingBaselineInstallments = if (baseline.exceeds360) {
+      baseline.installmentCount
+    } else {
+      baseline.rows.count { !it.paid }
+    }
+    val remainingExtrasInstallments = if (withExtras.exceeds360) {
+      withExtras.installmentCount
+    } else {
+      withExtras.rows.count { !it.paid }
+    }
+    val remainingBaselineInterest = baseline.rows.filter { !it.paid }.sumOf { it.interestCop }
+    val remainingExtrasInterest = withExtras.rows.filter { !it.paid }.sumOf { it.interestCop }
 
     val installmentsSaved = if (!baseline.exceeds360 && !withExtras.exceeds360) {
       max(0, baseline.installmentCount - withExtras.installmentCount)
@@ -279,16 +321,37 @@ fun buildCreditComparisons(credits: List<CreditAccount>): List<CreditComparisonS
       monthlyRatePercent = monthlyRatePct,
       baseline = baseline,
       withExtras = withExtras,
+      currentBalanceCop = currentBalanceCop,
+      paidInstallmentCount = paidCount,
+      remainingBaselineInstallments = remainingBaselineInstallments,
+      remainingExtrasInstallments = remainingExtrasInstallments,
+      remainingBaselineInterestCop = remainingBaselineInterest,
+      remainingExtrasInterestCop = remainingExtrasInterest,
+      totalPaidSoFarCop = totalPaidSoFar,
+      nextUnpaidInstallmentNumber = nextInstallmentNum,
+      nextDueYear = nextUnpaid?.dueYear ?: if (withExtras.rows.isNotEmpty()) withExtras.payoffYear else startYear,
+      nextDueMonth = nextUnpaid?.dueMonth ?: if (withExtras.rows.isNotEmpty()) withExtras.payoffMonth else startMonth,
+      nextDueDay = nextUnpaid?.dueDay ?: if (withExtras.rows.isNotEmpty()) withExtras.payoffDay else startDay,
       installmentsSaved = installmentsSaved,
       interestSavedCop = interestSaved,
       insuranceSavedCop = insuranceSaved,
       totalSavedCop = interestSaved + insuranceSaved,
       totalRealExtraPaidCop = credit.totalRealExtraPaidCop,
-      priorityRankByEa = activeRankedIds[credit.id],
+      priorityRankByEa = null,
     )
+  }
+
+  val activeRankedIds = rawSummaries
+    .filter { it.currentBalanceCop > 0L }
+    .sortedWith(compareByDescending<CreditComparisonSummary> { it.credit.eaRatePercent }.thenByDescending { it.currentBalanceCop })
+    .mapIndexed { index, item -> item.credit.id to (index + 1) }
+    .toMap()
+
+  return rawSummaries.map { item ->
+    item.copy(priorityRankByEa = activeRankedIds[item.credit.id])
   }.sortedWith(
     compareBy<CreditComparisonSummary>(
-      { it.credit.principalBalanceCop <= 0L },
+      { it.currentBalanceCop <= 0L },
       { it.priorityRankByEa ?: Int.MAX_VALUE },
       { it.credit.name.lowercase() },
     )
@@ -296,8 +359,8 @@ fun buildCreditComparisons(credits: List<CreditAccount>): List<CreditComparisonS
 }
 
 fun computePortfolioSummary(items: List<CreditComparisonSummary>): CreditsPortfolioSummary {
-  val active = items.filter { it.credit.principalBalanceCop > 0L }
-  val totalPrincipal = active.sumOf { it.credit.principalBalanceCop }
+  val active = items.filter { it.currentBalanceCop > 0L }
+  val totalPrincipal = active.sumOf { it.currentBalanceCop }
   val totalOriginal = items.sumOf { max(it.credit.originalPrincipalCop, it.credit.principalBalanceCop) }
   val progressPct = if (totalOriginal > 0L) {
     val paid = (totalOriginal - totalPrincipal).coerceAtLeast(0L)
@@ -333,11 +396,11 @@ fun buildCreditsExcelCsvContent(items: List<CreditComparisonSummary>): String {
     fun csvCell(text: String): String = "\"${text.replace("\"", "\"\"")}\""
     sb.append(item.priorityRankByEa?.toString() ?: "-").append(';')
       .append(csvCell(c.name)).append(';')
-      .append(c.principalBalanceCop).append(';')
+      .append(item.currentBalanceCop).append(';')
       .append(String.format(Locale.US, "%.2f", c.eaRatePercent)).append(';')
       .append(c.totalInstallmentCop).append(';')
       .append(c.insuranceCop).append(';')
-      .append(csvCell(formatShortDueDate(c.nextDueYear.toInt(), c.nextDueMonth.toInt(), c.nextDueDay.toInt()))).append(';')
+      .append(csvCell(formatShortDueDate(item.nextDueYear, item.nextDueMonth, item.nextDueDay))).append(';')
       .append(if (item.baseline.exceeds360) ">360" else item.baseline.installmentCount.toString()).append(';')
       .append(if (item.withExtras.exceeds360) ">360" else item.withExtras.installmentCount.toString()).append(';')
       .append(item.installmentsSaved).append(';')

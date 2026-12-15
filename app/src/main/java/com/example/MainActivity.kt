@@ -513,6 +513,7 @@ private fun FinanzasDashboardScreen(
       summary = planSummary,
       isMutating = controls.isMutating,
       onDismiss = viewModel::closeCreditPlan,
+      onToggleInstallmentPaid = viewModel::toggleCreditInstallmentPaid,
       onRecordRealExtra = viewModel::recordRealExtraPayment,
     )
   }

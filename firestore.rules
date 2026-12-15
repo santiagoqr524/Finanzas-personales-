@@ -138,6 +138,8 @@ service cloud.firestore {
              data.notes.size() <= 300 &&
              data.templateId is string &&
              data.templateId.size() <= 128 &&
+             (!('creditId' in data) || (data.creditId is string && data.creditId.size() <= 128)) &&
+             (!('creditInstallmentNumber' in data) || (data.creditInstallmentNumber is int && data.creditInstallmentNumber >= 0 && data.creditInstallmentNumber <= 360)) &&
              data.createdAt is timestamp &&
              data.createdAt <= request.time &&
              data.updatedAt is timestamp &&
@@ -222,6 +224,7 @@ service cloud.firestore {
              data.simExtraMonthlyCop <= 100000000000 &&
              data.realExtraPayments is map &&
              data.realExtraPayments.size() <= 360 &&
+             (!('paidInstallments' in data) || (data.paidInstallments is map && data.paidInstallments.size() <= 360)) &&
              data.linkToMonthlyLists is bool &&
              data.notes is string &&
              data.notes.size() <= 300 &&
@@ -345,7 +348,9 @@ service cloud.firestore {
                          incoming().keys().hasOnly([
                            'householdId', 'memberEmails', 'createdByUid', 'concept', 'amountCop', 'type',
                            'categoryId', 'categoryName', 'categoryColorHex', 'payDay', 'year', 'month',
-                           'completed', 'recurring', 'notes', 'templateId', 'createdAt', 'updatedAt'
+                           'completed', 'recurring', 'notes', 'templateId',
+                           'creditId', 'creditInstallmentNumber',
+                           'createdAt', 'updatedAt'
                          ]) &&
                          isHouseholdEmailMember(householdId);
 
@@ -360,7 +365,7 @@ service cloud.firestore {
                          incoming().diff(existing()).affectedKeys().hasOnly([
                            'memberEmails', 'concept', 'amountCop', 'type', 'categoryId', 'categoryName',
                            'categoryColorHex', 'payDay', 'year', 'month', 'completed', 'recurring',
-                           'notes', 'templateId', 'updatedAt'
+                           'notes', 'templateId', 'creditId', 'creditInstallmentNumber', 'updatedAt'
                          ]);
 
         allow delete: if hasVerifiedEmail() &&
@@ -443,7 +448,7 @@ service cloud.firestore {
                            'totalInstallmentCop', 'insuranceCop', 'knownTermInstallments',
                            'nextDueYear', 'nextDueMonth', 'nextDueDay',
                            'simExtraSingleCop', 'simExtraSingleInstallment', 'simExtraMonthlyCop',
-                           'realExtraPayments', 'linkToMonthlyLists', 'notes',
+                           'realExtraPayments', 'paidInstallments', 'linkToMonthlyLists', 'notes',
                            'createdAt', 'updatedAt'
                          ]) &&
                          isHouseholdEmailMember(householdId);
@@ -462,7 +467,7 @@ service cloud.firestore {
                            'totalInstallmentCop', 'insuranceCop', 'knownTermInstallments',
                            'nextDueYear', 'nextDueMonth', 'nextDueDay',
                            'simExtraSingleCop', 'simExtraSingleInstallment', 'simExtraMonthlyCop',
-                           'realExtraPayments', 'linkToMonthlyLists', 'notes',
+                           'realExtraPayments', 'paidInstallments', 'linkToMonthlyLists', 'notes',
                            'updatedAt'
                          ]);
 

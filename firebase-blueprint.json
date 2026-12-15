@@ -54,6 +54,8 @@
         "recurring": { "type": "boolean" },
         "notes": { "type": "string" },
         "templateId": { "type": "string" },
+        "creditId": { "type": "string", "description": "ID opcional del crédito vinculado cuando la cuota se envía a la lista mensual." },
+        "creditInstallmentNumber": { "type": "integer", "description": "Número de cuota vinculada (1-360) en el plan de pagos." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -102,6 +104,7 @@
         "simExtraSingleInstallment": { "type": "integer" },
         "simExtraMonthlyCop": { "type": "integer" },
         "realExtraPayments": { "type": "object" },
+        "paidInstallments": { "type": "object", "description": "Mapa cuota -> true para las cuotas ya pagadas o canceladas." },
         "linkToMonthlyLists": { "type": "boolean" },
         "notes": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },

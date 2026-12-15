@@ -602,22 +602,83 @@ class FinanceRepository(
     }
   }
 
+  private fun matchesCreditConcept(entryConcept: String, creditName: String): Boolean {
+    val normEntry = entryConcept.trim().lowercase()
+    val normCredit = creditName.trim().lowercase()
+    if (normCredit.isBlank()) return false
+    return normEntry == "cuota: $normCredit" ||
+      normEntry == normCredit ||
+      (normEntry.startsWith("cuota #") && normEntry.endsWith(": $normCredit"))
+  }
+
   suspend fun toggleEntryCompleted(
     householdId: String,
-    entryId: String,
+    entry: FinanceEntry,
     completed: Boolean,
-  ): Result<Unit> {
-    val path = "households/$householdId/entries/$entryId"
+    credits: List<CreditAccount>,
+  ): Result<Pair<String, Int>?> {
+    val path = "households/$householdId/entries/${entry.id}"
     return try {
       requireUser()
-      require(entryId.isNotBlank()) { "ID inválido." }
-      entriesCol(householdId).document(entryId).update(
-        mapOf(
-          "completed" to completed,
-          "updatedAt" to FieldValue.serverTimestamp(),
+      require(entry.id.isNotBlank()) { "ID inválido." }
+
+      var matchedCredit: CreditAccount? = null
+      var targetInstallment = 0
+
+      if (entry.creditId.isNotBlank() && entry.creditInstallmentNumber > 0L) {
+        val candidate = credits.firstOrNull { it.id == entry.creditId && it.linkToMonthlyLists }
+        if (candidate != null) {
+          matchedCredit = candidate
+          targetInstallment = entry.creditInstallmentNumber.toInt()
+        }
+      } else {
+        val candidate = credits.firstOrNull { it.linkToMonthlyLists && matchesCreditConcept(entry.concept, it.name) }
+        if (candidate != null) {
+          matchedCredit = candidate
+          val rows = com.example.model.simulateCreditSchedule(candidate, includeExtras = true).rows
+          val matchingMonthRow = rows.firstOrNull {
+            it.dueYear == entry.year.toInt() && it.dueMonth == entry.month.toInt()
+          }
+          targetInstallment = matchingMonthRow?.installmentNumber
+            ?: if (completed) {
+              rows.firstOrNull { !it.paid }?.installmentNumber ?: 0
+            } else {
+              rows.lastOrNull { it.paid }?.installmentNumber ?: 0
+            }
+        }
+      }
+
+      val batch = db.batch()
+      val entryUpdates = mutableMapOf<String, Any>(
+        "completed" to completed,
+        "updatedAt" to FieldValue.serverTimestamp(),
+      )
+      if (matchedCredit != null && targetInstallment in 1..MAX_CREDIT_INSTALLMENTS && entry.creditId.isBlank()) {
+        entryUpdates["creditId"] = matchedCredit.id
+        entryUpdates["creditInstallmentNumber"] = targetInstallment.toLong()
+      }
+      batch.update(entriesCol(householdId).document(entry.id), entryUpdates)
+
+      var syncedResult: Pair<String, Int>? = null
+      if (matchedCredit != null && targetInstallment in 1..MAX_CREDIT_INSTALLMENTS) {
+        val nextPaid = matchedCredit.paidInstallments.toMutableMap()
+        if (completed) {
+          nextPaid[targetInstallment.toString()] = true
+        } else {
+          nextPaid.remove(targetInstallment.toString())
+        }
+        batch.update(
+          creditsCol(householdId).document(matchedCredit.id),
+          mapOf(
+            "paidInstallments" to nextPaid,
+            "updatedAt" to FieldValue.serverTimestamp(),
+          ),
         )
-      ).await()
-      Result.success(Unit)
+        syncedResult = matchedCredit.name to targetInstallment
+      }
+
+      batch.commit().await()
+      Result.success(syncedResult)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
@@ -743,9 +804,7 @@ class FinanceRepository(
         val batch = db.batch()
         chunk.forEach { entry ->
           val docRef = entriesCol(household.id).document()
-          batch.set(
-            docRef,
-            mapOf(
+            val entryMap = mutableMapOf<String, Any>(
               "householdId" to household.id,
               "memberEmails" to household.memberEmails,
               "createdByUid" to uid,
@@ -764,8 +823,12 @@ class FinanceRepository(
               "templateId" to entry.templateId,
               "createdAt" to FieldValue.serverTimestamp(),
               "updatedAt" to FieldValue.serverTimestamp(),
-            ),
-          )
+            )
+            if (entry.creditId.isNotBlank()) {
+              entryMap["creditId"] = entry.creditId
+              entryMap["creditInstallmentNumber"] = entry.creditInstallmentNumber.coerceIn(0L, MAX_CREDIT_INSTALLMENTS.toLong())
+            }
+            batch.set(docRef, entryMap)
         }
         batch.commit().await()
       }
@@ -880,6 +943,7 @@ class FinanceRepository(
             "simExtraSingleInstallment" to simExtraSingleInstallment.toLong(),
             "simExtraMonthlyCop" to simExtraMonthlyCop,
             "realExtraPayments" to emptyMap<String, Long>(),
+            "paidInstallments" to emptyMap<String, Boolean>(),
             "linkToMonthlyLists" to linkToMonthlyLists,
             "notes" to cleanNotes,
             "createdAt" to FieldValue.serverTimestamp(),
@@ -891,6 +955,7 @@ class FinanceRepository(
         val docRef = creditsCol(household.id).document(existingCredit.id)
         targetPath = docRef.path
         val updatedRealExtras = if (clearRealExtraPayments) emptyMap() else existingCredit.realExtraPayments
+        val updatedPaidInstallments = if (clearRealExtraPayments) emptyMap() else existingCredit.paidInstallments
         docRef.update(
           mapOf(
             "name" to cleanName,
@@ -907,6 +972,7 @@ class FinanceRepository(
             "simExtraSingleInstallment" to simExtraSingleInstallment.toLong(),
             "simExtraMonthlyCop" to simExtraMonthlyCop,
             "realExtraPayments" to updatedRealExtras,
+            "paidInstallments" to updatedPaidInstallments,
             "linkToMonthlyLists" to linkToMonthlyLists,
             "notes" to cleanNotes,
             "updatedAt" to FieldValue.serverTimestamp(),
@@ -953,6 +1019,38 @@ class FinanceRepository(
       creditsCol(householdId).document(creditId).update(
         mapOf(
           "linkToMonthlyLists" to enabled,
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+      ).await()
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.UPDATE, path)
+      Result.failure(e)
+    }
+  }
+
+  suspend fun toggleCreditInstallmentPaid(
+    householdId: String,
+    credit: CreditAccount,
+    installmentNumber: Int,
+    paid: Boolean,
+  ): Result<Unit> {
+    val path = "households/$householdId/credits/${credit.id}"
+    return try {
+      requireUser()
+      require(credit.id.isNotBlank()) { "Crédito inválido." }
+      require(installmentNumber in 1..MAX_CREDIT_INSTALLMENTS) { "Número de cuota inválido." }
+      val nextMap = credit.paidInstallments.toMutableMap()
+      if (paid) {
+        nextMap[installmentNumber.toString()] = true
+      } else {
+        nextMap.remove(installmentNumber.toString())
+      }
+      creditsCol(householdId).document(credit.id).update(
+        mapOf(
+          "paidInstallments" to nextMap,
           "updatedAt" to FieldValue.serverTimestamp(),
         )
       ).await()
@@ -1053,16 +1151,27 @@ class FinanceRepository(
     month: Int,
     categories: List<CustomCategory>,
     existingMonthEntries: List<FinanceEntry>,
-  ): Result<Boolean> {
+  ): Result<Int> {
     val path = "households/${household.id}/entries"
     return try {
       val (uid, _) = requireUser()
-      val concept = "Cuota: ${credit.name}".take(80)
+      val schedule = com.example.model.simulateCreditSchedule(credit, includeExtras = true)
+      val targetRow = schedule.rows.firstOrNull { it.dueYear == year && it.dueMonth == month && !it.paid }
+        ?: schedule.rows.firstOrNull { it.dueYear == year && it.dueMonth == month }
+        ?: schedule.rows.firstOrNull { !it.paid }
+        ?: schedule.rows.lastOrNull()
+      val installmentNumber = targetRow?.installmentNumber ?: 1
+      val targetDueDay = (targetRow?.dueDay ?: credit.nextDueDay.toInt()).coerceIn(1, 31)
+      val concept = "Cuota #$installmentNumber: ${credit.name}".take(80)
+      val legacyConcept = "Cuota: ${credit.name}".take(80)
+
       val alreadyExists = existingMonthEntries.any {
-        it.concept.equals(concept, ignoreCase = true) ||
+        (it.creditId == credit.id && it.creditInstallmentNumber == installmentNumber.toLong()) ||
+          it.concept.equals(concept, ignoreCase = true) ||
+          it.concept.equals(legacyConcept, ignoreCase = true) ||
           (it.concept.equals(credit.name, ignoreCase = true) && it.amountCop == credit.totalInstallmentCop)
       }
-      if (alreadyExists) return Result.success(false)
+      if (alreadyExists) return Result.success(0)
 
       val creditCat = categories.firstOrNull {
         it.movementTypeEnum == MovementType.GASTO &&
@@ -1086,18 +1195,20 @@ class FinanceRepository(
           "categoryId" to creditCat.id.ifBlank { "credito" },
           "categoryName" to creditCat.name,
           "categoryColorHex" to creditCat.colorHex,
-          "payDay" to credit.nextDueDay.coerceIn(1L, 31L),
+          "payDay" to targetDueDay.toLong(),
           "year" to year.toLong(),
           "month" to month.toLong(),
           "completed" to false,
           "recurring" to false,
-          "notes" to "Cuota mensual vinculada desde Créditos",
+          "notes" to "Cuota #$installmentNumber vinculada desde Créditos",
           "templateId" to "",
+          "creditId" to credit.id,
+          "creditInstallmentNumber" to installmentNumber.toLong(),
           "createdAt" to FieldValue.serverTimestamp(),
           "updatedAt" to FieldValue.serverTimestamp(),
         ),
       ).await()
-      Result.success(true)
+      Result.success(installmentNumber)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
@@ -1139,6 +1250,7 @@ class FinanceRepository(
                 "simExtraSingleInstallment" to 1L,
                 "simExtraMonthlyCop" to 0L,
                 "realExtraPayments" to emptyMap<String, Long>(),
+                "paidInstallments" to emptyMap<String, Boolean>(),
                 "linkToMonthlyLists" to cr.linkToMonthlyLists,
                 "notes" to "Importado desde CSV",
                 "createdAt" to FieldValue.serverTimestamp(),

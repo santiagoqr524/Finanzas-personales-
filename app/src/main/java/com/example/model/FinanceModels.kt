@@ -85,6 +85,8 @@ data class FinanceEntry(
   val recurring: Boolean = false,
   val notes: String = "",
   val templateId: String = "",
+  val creditId: String = "",
+  val creditInstallmentNumber: Long = 0L,
   @ServerTimestamp val createdAt: Timestamp? = null,
   @ServerTimestamp val updatedAt: Timestamp? = null,
 ) {

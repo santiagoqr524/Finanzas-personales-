@@ -466,12 +466,27 @@ class FinanceViewModel(
 
   fun toggleCompleted(entry: FinanceEntry) {
     val hh = activeHousehold.value ?: return
+    val currentCredits = (creditsState.value as? UiState.Success)?.data.orEmpty()
+    val nextCompleted = !entry.completed
     viewModelScope.launch {
-      repository.toggleEntryCompleted(hh.id, entry.id, !entry.completed).onFailure { err ->
-        _controls.update {
-          it.copy(snackbarMessage = err.localizedMessage ?: "Error al actualizar estado.")
-        }
-      }
+      repository.toggleEntryCompleted(hh.id, entry, nextCompleted, currentCredits).fold(
+        onSuccess = { syncedCredit ->
+          if (syncedCredit != null) {
+            val (creditName, rowNum) = syncedCredit
+            val msg = if (nextCompleted) {
+              "Cuota #$rowNum de $creditName marcada como pagada en Créditos."
+            } else {
+              "Cuota #$rowNum de $creditName marcada como pendiente en Créditos."
+            }
+            _controls.update { it.copy(snackbarMessage = msg) }
+          }
+        },
+        onFailure = { err ->
+          _controls.update {
+            it.copy(snackbarMessage = err.localizedMessage ?: "Error al actualizar estado.")
+          }
+        },
+      )
     }
   }
 
@@ -963,6 +978,24 @@ class FinanceViewModel(
     }
   }
 
+  fun toggleCreditInstallmentPaid(credit: CreditAccount, installmentNumber: Int) {
+    val hh = activeHousehold.value ?: return
+    val nextPaid = !(credit.paidInstallments[installmentNumber.toString()] == true)
+    viewModelScope.launch {
+      repository.toggleCreditInstallmentPaid(hh.id, credit, installmentNumber, nextPaid).fold(
+        onSuccess = {
+          showMessage(
+            if (nextPaid) "Cuota #$installmentNumber marcada como pagada. Saldo actualizado."
+            else "Cuota #$installmentNumber marcada como pendiente."
+          )
+        },
+        onFailure = { err ->
+          showMessage(err.localizedMessage ?: "No se pudo actualizar la cuota.")
+        },
+      )
+    }
+  }
+
   fun syncCreditInstallmentToCurrentMonth(credit: CreditAccount) {
     val hh = activeHousehold.value ?: return
     val ctrl = _controls.value
@@ -978,12 +1011,12 @@ class FinanceViewModel(
         categories = categories,
         existingMonthEntries = inMonth,
       ).fold(
-        onSuccess = { created ->
+        onSuccess = { installmentNum ->
           _controls.update {
             it.copy(
               isMutating = false,
-              snackbarMessage = if (created) {
-                "Cuota de ${credit.name} agregada a ${monthNameEsLocal(ctrl.selectedMonth)} (Día ${credit.nextDueDay})."
+              snackbarMessage = if (installmentNum > 0) {
+                "Cuota #$installmentNum de ${credit.name} agregada a ${monthNameEsLocal(ctrl.selectedMonth)}."
               } else {
                 "La cuota de ${credit.name} ya existe en este mes."
               },

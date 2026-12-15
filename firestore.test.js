@@ -405,6 +405,7 @@ test("Credits subcollection: owner & shared member can manage credits, Column N 
       simExtraSingleInstallment: 2,
       simExtraMonthlyCop: 200000,
       realExtraPayments: { "1": 500000 },
+      paidInstallments: { "1": true },
       linkToMonthlyLists: true,
       notes: "",
       createdAt: now,
@@ -412,7 +413,21 @@ test("Credits subcollection: owner & shared member can manage credits, Column N 
     })
   );
 
-  // Legacy credit without knownTermInstallments also succeeds (backwards compatibility)
+  // Linked monthly entry referencing cred_1 installment #2 succeeds and can be marked Realizado alongside paidInstallments
+  await assertSucceeds(
+    hhRef.collection("entries").doc("entry_cuota_2").set(
+      validEntryPayload(ALICE_UID, sharedEmails, {
+        concept: "Cuota #2: Crédito Vehículo",
+        categoryId: "credito",
+        categoryName: "Crédito",
+        categoryColorHex: "#9B72CF",
+        creditId: "cred_1",
+        creditInstallmentNumber: 2,
+      })
+    )
+  );
+
+  // Legacy credit without knownTermInstallments or paidInstallments also succeeds (backwards compatibility)
   await assertSucceeds(
     hhRef.collection("credits").doc("cred_legacy").set({
       householdId: HOUSEHOLD_ID,
@@ -438,12 +453,13 @@ test("Credits subcollection: owner & shared member can manage credits, Column N 
     })
   );
 
-  // Shared member Bob can list, toggle linkToMonthlyLists, update knownTermInstallments, and record Column N real extra payment
+  // Shared member Bob can list, toggle linkToMonthlyLists, update paidInstallments, knownTermInstallments, and record Column N real extra payment
   const bobCredits = bobDb.collection("households").doc(HOUSEHOLD_ID).collection("credits");
   await assertSucceeds(bobCredits.where("memberEmails", "array-contains", BOB_EMAIL).get());
   await assertSucceeds(
     bobCredits.doc("cred_1").update({
       knownTermInstallments: 0,
+      paidInstallments: { "1": true, "2": true },
       realExtraPayments: { "1": 500000, "2": 350000 },
       linkToMonthlyLists: false,
       updatedAt: new Date(Date.now() - 500),
@@ -460,7 +476,7 @@ test("Credits subcollection: owner & shared member can manage credits, Column N 
     })
   );
 
-  // Validation rejects installment > 360, invalid knownTermInstallments, or ghost field
+  // Validation rejects installment > 360, invalid knownTermInstallments, or invalid paidInstallments type
   await assertFails(
     creditRef.update({
       simExtraSingleInstallment: 400,
@@ -476,6 +492,12 @@ test("Credits subcollection: owner & shared member can manage credits, Column N 
   await assertFails(
     creditRef.update({
       knownTermInstallments: -1,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+  await assertFails(
+    creditRef.update({
+      paidInstallments: ["1"],
       updatedAt: new Date(Date.now() - 100),
     })
   );

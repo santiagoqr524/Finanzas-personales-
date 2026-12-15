@@ -1187,21 +1187,73 @@
       display: flex;
       flex-direction: column;
       gap: 7px;
-      max-height: 50dvh;
+      max-height: 46dvh;
       overflow-y: auto;
       padding-right: 2px;
       margin-bottom: 10px;
     }
 
+    .plan-mode-banner {
+      border-radius: 11px;
+      padding: 9px 11px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      background: rgba(16, 42, 67, 0.05);
+      color: var(--navy);
+    }
+
+    .plan-mode-banner.linked {
+      background: rgba(46, 168, 116, 0.1);
+      border-color: rgba(46, 168, 116, 0.35);
+      color: #16794f;
+    }
+
+    .plan-statement-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .plan-statement-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .plan-statement-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .plan-statement-box .lbl {
+      font-size: 0.69rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .plan-statement-box .val {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
     .plan-row {
       border: 1px solid var(--border);
       border-radius: 11px;
-      padding: 10px 11px;
+      padding: 9px 11px;
       background: var(--surface);
       cursor: pointer;
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.14s ease, border-color 0.14s ease;
     }
 
     .plan-row.has-real {
@@ -1209,9 +1261,45 @@
       border-color: rgba(139, 90, 43, 0.45);
     }
 
+    .plan-row.paid {
+      background: rgba(46, 168, 116, 0.09);
+      border-color: rgba(46, 168, 116, 0.42);
+    }
+
+    .plan-row.next-due {
+      border-color: rgba(217, 119, 6, 0.55);
+      background: rgba(244, 196, 48, 0.08);
+    }
+
     .plan-row.editing {
       border-color: var(--navy);
       box-shadow: 0 0 0 2px rgba(16, 42, 67, 0.12);
+    }
+
+    .plan-check-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      margin: -6px 0 -6px -6px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .plan-check-wrap input[type="checkbox"] {
+      width: 21px;
+      height: 21px;
+      accent-color: #2ea874;
+      cursor: pointer;
+    }
+
+    .plan-row-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
     .plan-row-top, .plan-row-sub {
@@ -1221,6 +1309,47 @@
       gap: 8px;
       font-size: 0.8rem;
       font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+
+    .plan-row-title {
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .plan-row.paid .plan-row-title {
+      text-decoration: line-through;
+      color: #16794f;
+    }
+
+    .plan-paid-badge {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: rgba(46, 168, 116, 0.16);
+      color: #16794f;
+      white-space: nowrap;
+    }
+
+    .plan-next-badge {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: rgba(217, 119, 6, 0.16);
+      color: #b45309;
+      white-space: nowrap;
+    }
+
+    .plan-pending-badge {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: var(--surface-alt);
+      color: var(--muted);
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -1620,9 +1749,10 @@
   <div class="modal-backdrop" id="creditPlanModal">
     <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
       <h2 id="planModalTitle" style="margin-bottom:4px;">Plan_* — Amortización</h2>
-      <p id="planModalSub" class="chart-sub" style="margin-bottom:10px;"></p>
+      <p id="planModalSub" class="chart-sub" style="margin-bottom:8px;"></p>
 
-      <div id="planSummaryBar" class="subbar"></div>
+      <div id="planModeBanner" class="plan-mode-banner"></div>
+      <div id="planSummaryBar" class="plan-statement-grid"></div>
 
       <div id="planEditBar" class="plan-edit-bar" style="display:none;">
         <div style="font-size:0.82rem;font-weight:800;margin-bottom:4px;" id="planEditTitle">Cuota #1</div>
@@ -1637,7 +1767,7 @@
       <div id="creditPlanRows" class="plan-rows"></div>
 
       <div class="modal-footer" style="margin-top:8px;">
-        <span style="font-size:0.74rem;color:var(--muted);">Toca cualquier cuota para registrar o editar el abono real.</span>
+        <span style="font-size:0.74rem;color:var(--muted);" id="planFooterHint">Toca cualquier cuota para registrar o editar el abono real.</span>
         <button type="button" class="btn btn-primary" id="closePlanModalBtn">Cerrar plan</button>
       </div>
     </div>
@@ -1772,6 +1902,8 @@
         recurring: Boolean(e.recurring),
         notes: String(e.notes || ""),
         templateId: String(e.templateId || ""),
+        creditId: String(e.creditId || ""),
+        creditInstallmentNumber: Number(e.creditInstallmentNumber) || 0,
       }));
       state.clearedBackups[key] = cleanList;
       try {
@@ -2459,14 +2591,74 @@
       });
     }
 
+    function matchesCreditConcept(entryConcept, creditName) {
+      const normEntry = String(entryConcept || "").trim().toLowerCase();
+      const normCredit = String(creditName || "").trim().toLowerCase();
+      if (!normCredit) return false;
+      return normEntry === `cuota: ${normCredit}` ||
+        normEntry === normCredit ||
+        (normEntry.startsWith("cuota #") && normEntry.endsWith(`: ${normCredit}`));
+    }
+
     async function toggleDone(entryId) {
       const hh = activeHousehold();
       const entry = state.entries.find((e) => e.id === entryId);
       if (!hh || !entry) return;
-      await updateDoc(doc(db, "households", hh.id, "entries", entryId), {
-        completed: !entry.completed,
+      const nextCompleted = !entry.completed;
+
+      let matchedCredit = null;
+      let targetInstallment = 0;
+
+      if (entry.creditId && Number(entry.creditInstallmentNumber) > 0) {
+        const candidate = state.credits.find((c) => c.id === entry.creditId && c.linkToMonthlyLists);
+        if (candidate) {
+          matchedCredit = candidate;
+          targetInstallment = Math.round(Number(entry.creditInstallmentNumber));
+        }
+      } else {
+        const candidate = state.credits.find((c) => c.linkToMonthlyLists && matchesCreditConcept(entry.concept, c.name));
+        if (candidate) {
+          matchedCredit = candidate;
+          const rows = simulateCreditSchedule(candidate, true).rows;
+          const monthMatch = rows.find((r) => r.dueYear === Number(entry.year) && r.dueMonth === Number(entry.month));
+          if (monthMatch) {
+            targetInstallment = monthMatch.installmentNumber;
+          } else if (nextCompleted) {
+            const firstUnpaid = rows.find((r) => !r.paid);
+            targetInstallment = firstUnpaid ? firstUnpaid.installmentNumber : 0;
+          } else {
+            const reversed = [...rows].reverse();
+            const lastPaid = reversed.find((r) => r.paid);
+            targetInstallment = lastPaid ? lastPaid.installmentNumber : 0;
+          }
+        }
+      }
+
+      const batch = writeBatch(db);
+      const entryUpdates = {
+        completed: nextCompleted,
         updatedAt: serverTimestamp(),
-      });
+      };
+      if (matchedCredit && targetInstallment >= 1 && targetInstallment <= MAX_CREDIT_INSTALLMENTS && !entry.creditId) {
+        entryUpdates.creditId = matchedCredit.id;
+        entryUpdates.creditInstallmentNumber = targetInstallment;
+      }
+      batch.update(doc(db, "households", hh.id, "entries", entryId), entryUpdates);
+
+      if (matchedCredit && targetInstallment >= 1 && targetInstallment <= MAX_CREDIT_INSTALLMENTS) {
+        const nextPaid = { ...(matchedCredit.paidInstallments || {}) };
+        if (nextCompleted) {
+          nextPaid[String(targetInstallment)] = true;
+        } else {
+          delete nextPaid[String(targetInstallment)];
+        }
+        batch.update(doc(db, "households", hh.id, "credits", matchedCredit.id), {
+          paidInstallments: nextPaid,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
     }
 
     async function generateRecurringForMonth() {
@@ -2736,6 +2928,7 @@
               simExtraSingleInstallment: 1,
               simExtraMonthlyCop: 0,
               realExtraPayments: {},
+              paidInstallments: {},
               linkToMonthlyLists,
               notes: "Importado desde CSV",
               createdAt: serverTimestamp(),
@@ -3121,6 +3314,8 @@
               recurring: item.recurring,
               notes: item.notes,
               templateId: item.templateId,
+              creditId: item.creditId || "",
+              creditInstallmentNumber: Number(item.creditInstallmentNumber) || 0,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
@@ -3367,7 +3562,7 @@
       return Object.values(map).reduce((s, v) => s + Math.max(0, Math.round(Number(v) || 0)), 0);
     }
 
-    function simulateCreditSchedule(credit, includeExtras) {
+    function simulateCreditSchedule(credit, includeExtras, includeSimExtras = includeExtras) {
       const monthlyRate = monthlyRateFractionFromEa(credit.eaRatePercent);
       const startYear = Math.min(2100, Math.max(2000, Number(credit.nextDueYear) || state.year));
       const startMonth = Math.min(12, Math.max(1, Number(credit.nextDueMonth) || state.month));
@@ -3399,6 +3594,9 @@
       const realMap = (credit && credit.realExtraPayments && typeof credit.realExtraPayments === "object")
         ? credit.realExtraPayments
         : {};
+      const paidMap = (credit && credit.paidInstallments && typeof credit.paidInstallments === "object")
+        ? credit.paidInstallments
+        : {};
 
       let totalInterest = 0;
       let totalInsurance = 0;
@@ -3423,16 +3621,18 @@
         let realExtra = 0;
 
         if (includeExtras && afterRegular > 0) {
-          const plannedSingle = n === singleTargetRow ? simSingleCop : 0;
+          const plannedSingle = (includeSimExtras && n === singleTargetRow) ? simSingleCop : 0;
+          const plannedMonthly = includeSimExtras ? simMonthlyCop : 0;
           const recordedReal = Math.max(0, Math.round(Number(realMap[String(n)]) || 0));
           realExtra = Math.min(afterRegular, recordedReal);
           const remainingAfterReal = Math.max(0, afterRegular - realExtra);
-          simExtra = Math.min(remainingAfterReal, plannedSingle + simMonthlyCop);
+          simExtra = Math.min(remainingAfterReal, plannedSingle + plannedMonthly);
         }
 
         const appliedExtra = realExtra + simExtra;
         const endingBal = Math.max(0, afterRegular - appliedExtra);
         const totalRowPaid = regularPrincipal + interest + insurancePerMonth + appliedExtra;
+        const paid = paidMap[String(n)] === true;
 
         rows.push({
           installmentNumber: n,
@@ -3447,6 +3647,7 @@
           realExtraCop: realExtra,
           totalPaidCop: totalRowPaid,
           endingBalanceCop: endingBal,
+          paid,
         });
 
         totalInterest += interest;
@@ -3473,19 +3674,42 @@
     }
 
     function buildCreditComparisons(credits) {
-      const ranked = credits
-        .filter((c) => Number(c.principalBalanceCop) > 0)
-        .sort((a, b) =>
-          (Number(b.eaRatePercent) - Number(a.eaRatePercent)) ||
-          (Number(b.principalBalanceCop) - Number(a.principalBalanceCop))
-        );
-      const rankById = {};
-      ranked.forEach((c, idx) => { rankById[c.id] = idx + 1; });
-
-      return credits.map((credit) => {
+      const rawSummaries = credits.map((credit) => {
         const monthlyRatePercent = monthlyRateFractionFromEa(credit.eaRatePercent) * 100;
         const baseline = simulateCreditSchedule(credit, false);
-        const withExtras = simulateCreditSchedule(credit, true);
+        const realOnly = simulateCreditSchedule(credit, true, false);
+        const withExtras = simulateCreditSchedule(credit, true, true);
+
+        const principalReduced = realOnly.rows.reduce(
+          (s, r) => s + (r.paid ? r.regularPrincipalCop : 0) + r.realExtraCop,
+          0
+        );
+        const currentBalanceCop = Math.max(0, Math.round(Number(credit.principalBalanceCop) || 0) - principalReduced);
+        const paidInstallmentCount = withExtras.rows.filter((r) => r.paid).length;
+        const totalPaidSoFarCop = realOnly.rows.reduce(
+          (s, r) => s + (r.paid ? (r.regularPrincipalCop + r.interestCop + r.insuranceCop) : 0) + r.realExtraCop,
+          0
+        );
+
+        const nextUnpaid = withExtras.rows.find((r) => !r.paid) || null;
+        const nextUnpaidInstallmentNumber = currentBalanceCop <= 0 ? 0 : (nextUnpaid ? nextUnpaid.installmentNumber : 0);
+        const startYear = Math.min(2100, Math.max(2000, Number(credit.nextDueYear) || state.year));
+        const startMonth = Math.min(12, Math.max(1, Number(credit.nextDueMonth) || state.month));
+        const startDay = Math.min(31, Math.max(1, Number(credit.nextDueDay) || 15));
+
+        const remainingBaselineInstallments = baseline.exceeds360
+          ? baseline.installmentCount
+          : baseline.rows.filter((r) => !r.paid).length;
+        const remainingExtrasInstallments = withExtras.exceeds360
+          ? withExtras.installmentCount
+          : withExtras.rows.filter((r) => !r.paid).length;
+        const remainingBaselineInterestCop = baseline.rows
+          .filter((r) => !r.paid)
+          .reduce((s, r) => s + r.interestCop, 0);
+        const remainingExtrasInterestCop = withExtras.rows
+          .filter((r) => !r.paid)
+          .reduce((s, r) => s + r.interestCop, 0);
+
         const validBoth = !baseline.exceeds360 && !withExtras.exceeds360;
         const installmentsSaved = validBoth ? Math.max(0, baseline.installmentCount - withExtras.installmentCount) : 0;
         const interestSavedCop = validBoth ? Math.max(0, baseline.totalInterestCop - withExtras.totalInterestCop) : 0;
@@ -3496,16 +3720,41 @@
           monthlyRatePercent,
           baseline,
           withExtras,
+          currentBalanceCop,
+          paidInstallmentCount,
+          remainingBaselineInstallments,
+          remainingExtrasInstallments,
+          remainingBaselineInterestCop,
+          remainingExtrasInterestCop,
+          totalPaidSoFarCop,
+          nextUnpaidInstallmentNumber,
+          nextDueYear: nextUnpaid ? nextUnpaid.dueYear : (withExtras.rows.length ? withExtras.payoffYear : startYear),
+          nextDueMonth: nextUnpaid ? nextUnpaid.dueMonth : (withExtras.rows.length ? withExtras.payoffMonth : startMonth),
+          nextDueDay: nextUnpaid ? nextUnpaid.dueDay : (withExtras.rows.length ? withExtras.payoffDay : startDay),
           installmentsSaved,
           interestSavedCop,
           insuranceSavedCop,
           totalSavedCop: interestSavedCop + insuranceSavedCop,
           totalRealExtraPaidCop: sumRealExtras(credit),
-          priorityRankByEa: rankById[credit.id] || null,
+          priorityRankByEa: null,
         };
-      }).sort((a, b) => {
-        const aInactive = Number(a.credit.principalBalanceCop) <= 0 ? 1 : 0;
-        const bInactive = Number(b.credit.principalBalanceCop) <= 0 ? 1 : 0;
+      });
+
+      const ranked = rawSummaries
+        .filter((s) => s.currentBalanceCop > 0)
+        .sort((a, b) =>
+          (Number(b.credit.eaRatePercent) - Number(a.credit.eaRatePercent)) ||
+          (b.currentBalanceCop - a.currentBalanceCop)
+        );
+      const rankById = {};
+      ranked.forEach((s, idx) => { rankById[s.credit.id] = idx + 1; });
+
+      return rawSummaries.map((s) => ({
+        ...s,
+        priorityRankByEa: rankById[s.credit.id] || null,
+      })).sort((a, b) => {
+        const aInactive = a.currentBalanceCop <= 0 ? 1 : 0;
+        const bInactive = b.currentBalanceCop <= 0 ? 1 : 0;
         if (aInactive !== bInactive) return aInactive - bInactive;
         const aRank = a.priorityRankByEa || 999999;
         const bRank = b.priorityRankByEa || 999999;
@@ -3515,8 +3764,8 @@
     }
 
     function computeCreditsPortfolioSummary(items) {
-      const active = items.filter((i) => Number(i.credit.principalBalanceCop) > 0);
-      const totalPrincipalCop = active.reduce((s, i) => s + Number(i.credit.principalBalanceCop || 0), 0);
+      const active = items.filter((i) => i.currentBalanceCop > 0);
+      const totalPrincipalCop = active.reduce((s, i) => s + i.currentBalanceCop, 0);
       const totalOriginalPrincipalCop = items.reduce(
         (s, i) => s + Math.max(Number(i.credit.originalPrincipalCop || 0), Number(i.credit.principalBalanceCop || 0)),
         0
@@ -3548,11 +3797,11 @@
         lines.push([
           item.priorityRankByEa || "-",
           q(c.name),
-          Number(c.principalBalanceCop) || 0,
+          item.currentBalanceCop,
           Number(c.eaRatePercent || 0).toFixed(2),
           Number(c.totalInstallmentCop) || 0,
           Number(c.insuranceCop) || 0,
-          q(formatShortDueDate(c.nextDueYear, c.nextDueMonth, c.nextDueDay)),
+          q(formatShortDueDate(item.nextDueYear, item.nextDueMonth, item.nextDueDay)),
           item.baseline.exceeds360 ? ">360" : item.baseline.installmentCount,
           item.withExtras.exceeds360 ? ">360" : item.withExtras.installmentCount,
           item.installmentsSaved,
@@ -3622,25 +3871,37 @@
       container.innerHTML = comparisons.map((s) => {
         const c = s.credit;
         const orig = Math.max(1, Number(c.originalPrincipalCop) || 0, Number(c.principalBalanceCop) || 0);
-        const bal = Math.max(0, Number(c.principalBalanceCop) || 0);
+        const bal = s.currentBalanceCop;
         const paidPct = Math.min(100, Math.max(0, Math.round(((orig - bal) / orig) * 100)));
         const exceeds = s.baseline.exceeds360 || s.withExtras.exceeds360;
+        const totalRowsCount = s.withExtras.installmentCount;
+        const isSettled = bal <= 0;
 
         return `
           <article class="credit-card">
-            <div class="credit-stripe"></div>
+            <div class="credit-stripe" style="background:${isSettled ? "#2ea874" : "var(--lila)"};"></div>
             <div class="credit-inner">
               <div class="credit-head">
                 <div style="min-width:0;">
                   <h3 class="credit-title">${escapeHtml(c.name)}</h3>
-                  <div class="credit-balance">Saldo capital: ${formatCop(bal)}</div>
+                  <div class="credit-balance" style="color:${isSettled ? "#16794f" : "var(--lila)"};">
+                    ${isSettled ? "Saldo actual: $0 COP" : `Saldo actual: ${formatCop(bal)}`}
+                  </div>
+                  ${(s.paidInstallmentCount > 0 || s.totalRealExtraPaidCop > 0) ? `
+                    <div style="font-size:0.73rem;color:var(--muted);margin-top:2px;">
+                      Base extracto: ${formatCop(c.principalBalanceCop)} &bull; Pagadas: ${s.paidInstallmentCount}/${totalRowsCount}
+                    </div>
+                  ` : ""}
                 </div>
-                ${s.priorityRankByEa ? `<span class="priority-badge ${s.priorityRankByEa === 1 ? "top" : ""}">${s.priorityRankByEa === 1 ? "Prioridad #1 EA" : `Prioridad #${s.priorityRankByEa} EA`}</span>` : ""}
+                ${isSettled
+                  ? `<span class="priority-badge" style="background:rgba(46,168,116,0.14);color:#16794f;">✓ Saldado</span>`
+                  : (s.priorityRankByEa ? `<span class="priority-badge ${s.priorityRankByEa === 1 ? "top" : ""}">${s.priorityRankByEa === 1 ? "Prioridad #1 EA" : `Prioridad #${s.priorityRankByEa} EA`}</span>` : "")
+                }
               </div>
 
               <div>
                 <div class="credit-progress-track">
-                  <div class="credit-progress-fill" style="width:${paidPct}%"></div>
+                  <div class="credit-progress-fill" style="width:${paidPct}%;background:${isSettled ? "#2ea874" : "var(--lila)"};"></div>
                 </div>
                 <div style="display:flex;justify-content:space-between;font-size:0.73rem;color:var(--muted);margin-top:4px;">
                   <span>${paidPct}% amortizado</span>
@@ -3653,7 +3914,7 @@
                 <span class="badge">Cuota: ${formatCop(c.totalInstallmentCop)}</span>
                 ${Number(c.knownTermInstallments) > 0 ? `<span class="badge" style="background:rgba(155,114,207,0.14);color:var(--lila);">Plazo: ${Number(c.knownTermInstallments)} cuotas</span>` : ""}
                 ${Number(c.insuranceCop) > 0 ? `<span class="badge">Seguros: ${formatCop(c.insuranceCop)}</span>` : ""}
-                <span class="badge" style="background:rgba(217,119,6,0.12);color:#b45309;">Próx: ${formatShortDueDate(c.nextDueYear, c.nextDueMonth, c.nextDueDay)}</span>
+                ${!isSettled && s.nextUnpaidInstallmentNumber > 0 ? `<span class="badge" style="background:rgba(217,119,6,0.12);color:#b45309;">Próx (#${s.nextUnpaidInstallmentNumber}): ${formatShortDueDate(s.nextDueYear, s.nextDueMonth, s.nextDueDay)}</span>` : ""}
               </div>
 
               ${exceeds ? `
@@ -3663,15 +3924,15 @@
                   <div class="credit-compare-grid">
                     <div class="credit-compare-col">
                       <h4>Sin abonos</h4>
-                      <div class="cuotas">${s.baseline.installmentCount} cuotas</div>
+                      <div class="cuotas">${s.paidInstallmentCount > 0 ? `${s.remainingBaselineInstallments} restantes` : `${s.baseline.installmentCount} cuotas`}</div>
                       <div class="meta">Fin: ${formatShortDueDate(s.baseline.payoffYear, s.baseline.payoffMonth, s.baseline.payoffDay)}</div>
-                      <div class="meta">Int: ${formatCop(s.baseline.totalInterestCop)}</div>
+                      <div class="meta">Int: ${formatCop(s.paidInstallmentCount > 0 ? s.remainingBaselineInterestCop : s.baseline.totalInterestCop)}</div>
                     </div>
                     <div class="credit-compare-col">
                       <h4 style="color:#16794f;">Con abonos</h4>
-                      <div class="cuotas" style="color:#16794f;">${s.withExtras.installmentCount} cuotas</div>
+                      <div class="cuotas" style="color:#16794f;">${s.paidInstallmentCount > 0 ? `${s.remainingExtrasInstallments} restantes` : `${s.withExtras.installmentCount} cuotas`}</div>
                       <div class="meta">Fin: ${formatShortDueDate(s.withExtras.payoffYear, s.withExtras.payoffMonth, s.withExtras.payoffDay)}</div>
-                      <div class="meta">Int: ${formatCop(s.withExtras.totalInterestCop)}</div>
+                      <div class="meta">Int: ${formatCop(s.paidInstallmentCount > 0 ? s.remainingExtrasInterestCop : s.withExtras.totalInterestCop)}</div>
                     </div>
                   </div>
                   ${(s.installmentsSaved > 0 || s.totalSavedCop > 0) ? `
@@ -3688,14 +3949,16 @@
                   <div style="min-width:0;">
                     <div style="font-size:0.82rem;font-weight:700;">Vincular cuotas y abonos con las listas del mes</div>
                     <div style="font-size:0.74rem;color:var(--muted);">
-                      ${c.linkToMonthlyLists ? "Activo: los abonos a capital se registran en tus listas" : "Desactivado: control independiente solo en Créditos"}
+                      ${c.linkToMonthlyLists
+                        ? "Activo: al marcar Realizado en listas se tacha la cuota en el plan y se vinculan abonos"
+                        : "Desactivado: usa casillas manuales en Plan y Abonos para marcar cuotas pagadas"}
                     </div>
                   </div>
                   <button type="button" role="switch" aria-checked="${!!c.linkToMonthlyLists}" class="switch-pill ${c.linkToMonthlyLists ? "on" : ""}" aria-label="Vincular cuotas y abonos"></button>
                 </div>
-                ${c.linkToMonthlyLists ? `
+                ${(c.linkToMonthlyLists && !isSettled && s.nextUnpaidInstallmentNumber > 0) ? `
                   <button type="button" class="btn" style="width:100%;min-height:38px;" data-sync-cuota="${c.id}">
-                    Enviar cuota a ${monthName} (Día ${Number(c.nextDueDay) || 15})
+                    Enviar Cuota #${s.nextUnpaidInstallmentNumber} a ${monthName} (Día ${s.nextDueDay})
                   </button>
                 ` : ""}
               </div>
@@ -3868,11 +4131,15 @@
       document.getElementById("cNotes").value = credit ? (credit.notes || "") : "";
 
       const realCount = credit && credit.realExtraPayments ? Object.keys(credit.realExtraPayments).length : 0;
+      const paidCount = credit && credit.paidInstallments
+        ? Object.values(credit.paidInstallments).filter(Boolean).length
+        : 0;
+      const hasHistory = realCount > 0 || paidCount > 0;
       const clearWrap = document.getElementById("cClearRealExtrasWrap");
-      clearWrap.style.display = credit && realCount > 0 ? "flex" : "none";
-      document.getElementById("cClearRealExtras").checked = !!isRefreshStatement && realCount > 0;
+      clearWrap.style.display = credit && hasHistory ? "flex" : "none";
+      document.getElementById("cClearRealExtras").checked = !!isRefreshStatement && hasHistory;
       document.getElementById("cClearRealExtrasLabel").textContent =
-        `Limpiar Columna N (${realCount} abonos reales ya reflejados en el extracto nuevo)`;
+        `Reiniciar historial (${paidCount} cuotas pagadas, ${realCount} abonos Col. N) ya reflejados en el extracto nuevo`;
 
       document.getElementById("deleteCreditBtn").style.display = credit ? "inline-flex" : "none";
       setCreditTermMode(savedKnownTerm > 0);
@@ -3897,19 +4164,48 @@
       });
     }
 
+    async function toggleCreditInstallmentPaid(creditId, installmentNumber) {
+      const hh = activeHousehold();
+      const credit = state.credits.find((c) => c.id === creditId);
+      if (!hh || !credit || installmentNumber < 1 || installmentNumber > MAX_CREDIT_INSTALLMENTS) return;
+      const nextPaid = { ...(credit.paidInstallments || {}) };
+      const key = String(installmentNumber);
+      if (nextPaid[key] === true) {
+        delete nextPaid[key];
+      } else {
+        nextPaid[key] = true;
+      }
+      await updateDoc(doc(db, "households", hh.id, "credits", credit.id), {
+        paidInstallments: nextPaid,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
     async function syncCreditInstallmentToMonth(creditId) {
       const hh = activeHousehold();
       const credit = state.credits.find((c) => c.id === creditId);
       if (!hh || !credit) return;
-      const concept = `Cuota: ${credit.name}`.slice(0, 80);
+
+      const schedule = simulateCreditSchedule(credit, true);
+      const targetRow = schedule.rows.find((r) => r.dueYear === state.year && r.dueMonth === state.month && !r.paid)
+        || schedule.rows.find((r) => r.dueYear === state.year && r.dueMonth === state.month)
+        || schedule.rows.find((r) => !r.paid)
+        || schedule.rows[schedule.rows.length - 1];
+      const installmentNumber = targetRow ? targetRow.installmentNumber : 1;
+      const targetDueDay = Math.min(31, Math.max(1, targetRow ? targetRow.dueDay : (Number(credit.nextDueDay) || 15)));
+      const concept = `Cuota #${installmentNumber}: ${credit.name}`.slice(0, 80);
+      const legacyConcept = `Cuota: ${credit.name}`.slice(0, 80);
+
       const inMonth = monthEntries();
       const exists = inMonth.some((e) =>
+        (e.creditId === credit.id && Number(e.creditInstallmentNumber) === installmentNumber) ||
         String(e.concept || "").toLowerCase() === concept.toLowerCase() ||
+        String(e.concept || "").toLowerCase() === legacyConcept.toLowerCase() ||
         (String(e.concept || "").toLowerCase() === String(credit.name || "").toLowerCase() &&
           Number(e.amountCop) === Number(credit.totalInstallmentCop))
       );
       if (exists) {
-        alert(`La cuota de "${credit.name}" ya está en ${MONTHS[state.month - 1]}.`);
+        alert(`La Cuota #${installmentNumber} de "${credit.name}" ya está en ${MONTHS[state.month - 1]}.`);
         return;
       }
 
@@ -3927,17 +4223,19 @@
         categoryId: creditCat.id || "credito",
         categoryName: creditCat.name || "Crédito",
         categoryColorHex: creditCat.colorHex || "#9B72CF",
-        payDay: Math.min(31, Math.max(1, Number(credit.nextDueDay) || 15)),
+        payDay: targetDueDay,
         year: state.year,
         month: state.month,
         completed: false,
         recurring: false,
-        notes: "Cuota mensual vinculada desde Créditos",
+        notes: `Cuota #${installmentNumber} vinculada desde Créditos`,
         templateId: "",
+        creditId: credit.id,
+        creditInstallmentNumber: installmentNumber,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      alert(`Cuota de "${credit.name}" enviada a ${MONTHS[state.month - 1]} (Día ${Number(credit.nextDueDay) || 15}).`);
+      alert(`Cuota #${installmentNumber} de "${credit.name}" enviada a ${MONTHS[state.month - 1]} (Día ${targetDueDay}).`);
     }
 
     function openCreditPlanModal(creditId) {
@@ -3964,13 +4262,44 @@
       document.getElementById("planModalTitle").textContent = `Plan_* — ${c.name}`;
       const plazoTag = Number(c.knownTermInstallments) > 0 ? `Plazo indicado: ${Number(c.knownTermInstallments)} cuotas. ` : "";
       document.getElementById("planModalSub").textContent = plazoTag + (c.linkToMonthlyLists
-        ? "Columna N vinculada: al guardar un abono mayor a $0 también se agrega a tus listas del mes actual."
-        : "Control solo en Créditos (sin modificar tus listas mensuales).");
+        ? "Modo automático desde listas + abonos Col. N."
+        : "Modo manual con casillas de verificación + abonos Col. N.");
+
+      const bannerEl = document.getElementById("planModeBanner");
+      bannerEl.className = `plan-mode-banner ${c.linkToMonthlyLists ? "linked" : ""}`;
+      bannerEl.innerHTML = c.linkToMonthlyLists
+        ? `<strong>Vinculación activa:</strong> marca <em>Realizado</em> en tus listas del mes para tachar automáticamente cada cuota aquí como cancelada.`
+        : `<strong>Verificación manual:</strong> marca o desmarca la casilla de la izquierda en cada cuota para registrar tus pagos y actualizar tu saldo en vivo.`;
+
+      const totalRowsCount = comparison.withExtras.installmentCount;
+      const orig = Math.max(1, Number(c.originalPrincipalCop) || 0, Number(c.principalBalanceCop) || 0);
+      const paidPct = Math.min(100, Math.max(0, Math.round(((orig - comparison.currentBalanceCop) / orig) * 100)));
 
       document.getElementById("planSummaryBar").innerHTML = `
-        <span>Proyectado: <strong>${comparison.withExtras.exceeds360 ? "> 360" : comparison.withExtras.installmentCount} cuotas</strong></span>
-        <span>Abonos reales (Col. N): <strong style="color:var(--cafe)">${formatCop(comparison.totalRealExtraPaidCop)}</strong></span>
+        <div class="plan-statement-box">
+          <div class="lbl">Saldo actual</div>
+          <div class="val" style="color:${comparison.currentBalanceCop <= 0 ? "#16794f" : "var(--lila)"};">${formatCop(comparison.currentBalanceCop)}</div>
+        </div>
+        <div class="plan-statement-box">
+          <div class="lbl">Cuotas pagadas</div>
+          <div class="val">${comparison.paidInstallmentCount}/${totalRowsCount} &bull; ${paidPct}%</div>
+        </div>
+        <div class="plan-statement-box">
+          <div class="lbl">Total pagado</div>
+          <div class="val" style="color:#16794f;">${formatCop(comparison.totalPaidSoFarCop)}</div>
+        </div>
+        <div class="plan-statement-box">
+          <div class="lbl">Abonos Col. N</div>
+          <div class="val" style="color:var(--cafe);">${formatCop(comparison.totalRealExtraPaidCop)}</div>
+        </div>
       `;
+
+      const footerHint = document.getElementById("planFooterHint");
+      if (footerHint) {
+        footerHint.textContent = c.linkToMonthlyLists
+          ? "Toca una cuota para registrar un abono Col. N; el estado cancelado viene de tus listas."
+          : "Marca la casilla para pagar la cuota, o toca la fila para registrar un abono Col. N.";
+      }
 
       const editBar = document.getElementById("planEditBar");
       if (state.editingPlanRowNum) {
@@ -3992,24 +4321,68 @@
       const rowsEl = document.getElementById("creditPlanRows");
       rowsEl.innerHTML = comparison.withExtras.rows.map((row) => {
         const hasReal = row.realExtraCop > 0;
+        const isPaid = !!row.paid;
+        const isNextDue = !isPaid && row.installmentNumber === comparison.nextUnpaidInstallmentNumber;
         const isEditing = state.editingPlanRowNum === row.installmentNumber;
+        const rowClasses = [
+          "plan-row",
+          isPaid ? "paid" : "",
+          (!isPaid && isNextDue) ? "next-due" : "",
+          (!isPaid && hasReal) ? "has-real" : "",
+          isEditing ? "editing" : "",
+        ].filter(Boolean).join(" ");
+
+        let statusBadge = "";
+        if (c.linkToMonthlyLists) {
+          statusBadge = isPaid
+            ? `<span class="plan-paid-badge">✓ Cancelada (Lista)</span>`
+            : (isNextDue ? `<span class="plan-next-badge">Próxima</span>` : `<span class="plan-pending-badge">Pendiente</span>`);
+        } else if (isPaid) {
+          statusBadge = `<span class="plan-paid-badge">✓ Cancelada</span>`;
+        } else if (isNextDue) {
+          statusBadge = `<span class="plan-next-badge">Próxima</span>`;
+        }
+
         return `
-          <div class="plan-row ${hasReal ? "has-real" : ""} ${isEditing ? "editing" : ""}" data-plan-row="${row.installmentNumber}">
-            <div class="plan-row-top">
-              <strong>Cuota #${row.installmentNumber} &bull; ${formatShortDueDate(row.dueYear, row.dueMonth, row.dueDay)}</strong>
-              <span style="font-weight:800;color:${hasReal ? "var(--cafe)" : "var(--navy)"};">
-                ${hasReal ? `Col. N: ${formatCop(row.realExtraCop)}` : "+ Abono Col. N"}
-              </span>
+          <div class="${rowClasses}" data-plan-row="${row.installmentNumber}">
+            ${!c.linkToMonthlyLists ? `
+              <label class="plan-check-wrap" title="Marcar cuota #${row.installmentNumber} como pagada">
+                <input type="checkbox" ${isPaid ? "checked" : ""} data-toggle-paid="${row.installmentNumber}" aria-label="Marcar cuota ${row.installmentNumber} como pagada" />
+              </label>
+            ` : ""}
+            <div class="plan-row-body">
+              <div class="plan-row-top">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="plan-row-title">Cuota #${row.installmentNumber} &bull; ${formatShortDueDate(row.dueYear, row.dueMonth, row.dueDay)}</span>
+                  ${statusBadge}
+                </div>
+                <span style="font-weight:800;color:${hasReal ? "var(--cafe)" : "var(--navy)"};">
+                  ${hasReal ? `Col. N: ${formatCop(row.realExtraCop)}` : "+ Abono Col. N"}
+                </span>
+              </div>
+              <div class="plan-row-sub">
+                <span style="color:var(--muted);">Cap: ${formatCop(row.regularPrincipalCop)} &bull; Int: ${formatCop(row.interestCop)}</span>
+                <strong>Saldo: ${formatCop(row.endingBalanceCop)}</strong>
+              </div>
+              ${row.simExtraCop > 0 ? `<div style="font-size:0.73rem;color:#16794f;font-weight:600;">Simulación: +${formatCop(row.simExtraCop)} a capital</div>` : ""}
             </div>
-            <div class="plan-row-sub">
-              <span style="color:var(--muted);">Cap: ${formatCop(row.regularPrincipalCop)} &bull; Int: ${formatCop(row.interestCop)}</span>
-              <strong>Saldo: ${formatCop(row.endingBalanceCop)}</strong>
-            </div>
-            ${row.simExtraCop > 0 ? `<div style="font-size:0.73rem;color:#16794f;font-weight:600;">Simulación: +${formatCop(row.simExtraCop)} a capital</div>` : ""}
           </div>
         `;
       }).join("");
 
+      rowsEl.querySelectorAll("[data-toggle-paid]").forEach((cb) => {
+        cb.onclick = (e) => {
+          e.stopPropagation();
+        };
+        cb.onchange = (e) => {
+          e.stopPropagation();
+          const num = parseInt(cb.getAttribute("data-toggle-paid"), 10);
+          toggleCreditInstallmentPaid(c.id, num);
+        };
+      });
+      rowsEl.querySelectorAll(".plan-check-wrap").forEach((lbl) => {
+        lbl.onclick = (e) => e.stopPropagation();
+      });
       rowsEl.querySelectorAll("[data-plan-row]").forEach((el) => {
         el.onclick = () => {
           const num = parseInt(el.getAttribute("data-plan-row"), 10);
@@ -4207,6 +4580,7 @@
             simExtraSingleInstallment,
             simExtraMonthlyCop,
             realExtraPayments: clearRealExtraPayments ? {} : (existing.realExtraPayments || {}),
+            paidInstallments: clearRealExtraPayments ? {} : (existing.paidInstallments || {}),
             linkToMonthlyLists,
             notes,
             updatedAt: serverTimestamp(),
@@ -4230,6 +4604,7 @@
             simExtraSingleInstallment,
             simExtraMonthlyCop,
             realExtraPayments: {},
+            paidInstallments: {},
             linkToMonthlyLists,
             notes,
             createdAt: serverTimestamp(),
